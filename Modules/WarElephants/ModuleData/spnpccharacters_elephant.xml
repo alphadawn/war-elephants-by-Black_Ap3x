@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  THE ELEPHANT TROOPS OF THE MAMLUKE LINE, 2026-09-15.
+
+    Aserai Mamluke Cavalry (L21, base game)
+      -> War Elephant Rider (L26): an elephant with an EMPTY howdah
+           -> Archer Howdah Elephant  (L31): two archers in the howdah
+           -> Mixed Howdah Elephant   (L31): one archer, one javelineer
+           -> Javelin Howdah Elephant (L31): two javelineers
+
+  The first step is added to the Mamluke Cavalry by spnpccharacters_elephant.xslt
+  beside this file. It needs a War Elephant in the party's inventory
+  (upgrade_requires="ItemCategory.war_elephant"), which the step is consumed by, as
+  cavalry consumes a horse; Aserai towns sell them (elephant_market.xml). The
+  howdah steps need nothing: the elephant is already there.
+
+  The crews are howdah_crews.xml and howdah_troops.xml; the troop here is only the
+  mahout, and his howdah item decides who rides with him.
+
+  History: war_elephant_rider was the diagnostic Custom Battle troop from
+  2026-09-02, and rode the javelin howdah from 2026-09-12. He is still in Custom
+  Battle, with the three howdah troops beside him.
+
+  THE FACE MUST BE A BodyProperty, not an NPCCharacter. Referencing
+  "NPCCharacter.aserai_faris" there once made every character in the game render
+  squished.
+-->
+<NPCCharacters>
+
+	<NPCCharacter
+		id="war_elephant_rider"
+		default_group="Cavalry"
+		level="26"
+		name="War Elephant Rider"
+		occupation="Soldier"
+		culture="Culture.aserai"
+		upgrade_requires="ItemCategory.war_elephant">
+		<face>
+			<face_key_template value="BodyProperty.fighter_aserai_noble" />
+		</face>
+		<skills>
+			<skill id="Riding" value="150" />
+			<skill id="Polearm" value="120" />
+			<skill id="OneHanded" value="100" />
+			<skill id="Athletics" value="100" />
+		</skills>
+		<upgrade_targets>
+			<upgrade_target id="NPCCharacter.we_elephant_howdah_archers" />
+			<upgrade_target id="NPCCharacter.we_elephant_howdah_mixed" />
+			<upgrade_target id="NPCCharacter.we_elephant_howdah_javelins" />
+		</upgrade_targets>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.southern_spear_3_t4" />
+				<equipment slot="Item1" id="Item.bound_adarga" />
+				<equipment slot="Item2" id="Item.aserai_sword_3_t3" />
+				<equipment slot="Head" id="Item.brass_aserai_helmet_b_leather" />
+				<equipment slot="Body" id="Item.aserai_scale_armor_on_cloth" />
+				<equipment slot="Leg" id="Item.eastern_leather_boots" />
+				<equipment slot="Gloves" id="Item.buttoned_leather_bracers" />
+				<equipment slot="Horse" id="Item.war_elephant" />
+				<!-- 2026-09-15: the empty howdah; crews come with the next step -->
+				<equipment slot="HorseHarness" id="Item.war_elephant_howdah" />
+			</EquipmentRoster>
+		</Equipments>
+	</NPCCharacter>
+
+	<!-- the three howdah elephants: the same veteran mahout, a different crew each -->
+	<NPCCharacter
+		id="we_elephant_howdah_archers"
+		default_group="Cavalry"
+		level="31"
+		name="{=we_troop_01}Archer Howdah Elephant"
+		occupation="Soldier"
+		culture="Culture.aserai">
+		<face>
+			<face_key_template value="BodyProperty.fighter_aserai_veteran" />
+		</face>
+		<skills>
+			<skill id="Athletics" value="90" />
+			<skill id="Riding" value="180" />
+			<skill id="OneHanded" value="150" />
+			<skill id="Polearm" value="170" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.eastern_spear_4_t4" />
+				<equipment slot="Item1" id="Item.large_adarga" />
+				<equipment slot="Item2" id="Item.aserai_sword_4_t4" />
+				<equipment slot="Head" id="Item.desert_helmet_with_mail" />
+				<equipment slot="Cape" id="Item.a_aserai_scale_b_shoulder_a" />
+				<equipment slot="Body" id="Item.aserai_chain_plate_armor_a" />
+				<equipment slot="Leg" id="Item.plated_strip_boots" />
+				<equipment slot="Gloves" id="Item.reinforced_leather_vambraces" />
+				<equipment slot="Horse" id="Item.war_elephant" />
+				<equipment slot="HorseHarness" id="Item.war_elephant_howdah_archers" />
+			</EquipmentRoster>
+		</Equipments>
+	</NPCCharacter>
+
+	<NPCCharacter
+		id="we_elephant_howdah_mixed"
+		default_group="Cavalry"
+		level="31"
+		name="{=we_troop_02}Mixed Howdah Elephant"
+		occupation="Soldier"
+		culture="Culture.aserai">
+		<face>
+			<face_key_template value="BodyProperty.fighter_aserai_veteran" />
+		</face>
+		<skills>
+			<skill id="Athletics" value="90" />
+			<skill id="Riding" value="180" />
+			<skill id="OneHanded" value="150" />
+			<skill id="Polearm" value="170" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.eastern_spear_4_t4" />
+				<equipment slot="Item1" id="Item.large_adarga" />
+				<equipment slot="Item2" id="Item.aserai_sword_4_t4" />
+				<equipment slot="Head" id="Item.desert_helmet_with_mail" />
+				<equipment slot="Cape" id="Item.a_aserai_scale_b_shoulder_a" />
+				<equipment slot="Body" id="Item.aserai_chain_plate_armor_a" />
+				<equipment slot="Leg" id="Item.plated_strip_boots" />
+				<equipment slot="Gloves" id="Item.reinforced_leather_vambraces" />
+				<equipment slot="Horse" id="Item.war_elephant" />
+				<equipment slot="HorseHarness" id="Item.war_elephant_howdah_mixed" />
+			</EquipmentRoster>
+		</Equipments>
+	</NPCCharacter>
+
+	<NPCCharacter
+		id="we_elephant_howdah_javelins"
+		default_group="Cavalry"
+		level="31"
+		name="{=we_troop_03}Javelin Howdah Elephant"
+		occupation="Soldier"
+		culture="Culture.aserai">
+		<face>
+			<face_key_template value="BodyProperty.fighter_aserai_veteran" />
+		</face>
+		<skills>
+			<skill id="Athletics" value="90" />
+			<skill id="Riding" value="180" />
+			<skill id="OneHanded" value="150" />
+			<skill id="Polearm" value="170" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.eastern_spear_4_t4" />
+				<equipment slot="Item1" id="Item.large_adarga" />
+				<equipment slot="Item2" id="Item.aserai_sword_4_t4" />
+				<equipment slot="Head" id="Item.desert_helmet_with_mail" />
+				<equipment slot="Cape" id="Item.a_aserai_scale_b_shoulder_a" />
+				<equipment slot="Body" id="Item.aserai_chain_plate_armor_a" />
+				<equipment slot="Leg" id="Item.plated_strip_boots" />
+				<equipment slot="Gloves" id="Item.reinforced_leather_vambraces" />
+				<equipment slot="Horse" id="Item.war_elephant" />
+				<equipment slot="HorseHarness" id="Item.war_elephant_howdah_javelins" />
+			</EquipmentRoster>
+		</Equipments>
+	</NPCCharacter>
+
+</NPCCharacters>

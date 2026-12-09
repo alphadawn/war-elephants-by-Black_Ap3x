@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Texts War Elephants adds to the game, 2026-09-15. Registered in SubModule.xml as
+  GameText.
+
+  str_item_category.war_elephant names the item category the DLL creates
+  (ElephantEconomy.cs). The party screen shows it when an upgrade needs one:
+  "requires a War Elephant". Vanilla's own are in Native's module_strings.xml
+  (str_item_category.war_horse is "War Mount").
+
+  str_key_name / str_key_description label the kneel key in Options > Keys (2026-11-30,
+  ElephantHotKeys.cs). The game looks them up as {category}_{key id}, and the id is 6801.
+-->
+<strings>
+	<string
+		id="str_item_category.war_elephant"
+		text="{=we_cat_01}War Elephant" />
+	<string
+		id="str_key_name.WarElephantsHotKeyCategory_6801"
+		text="{=we_key_01}Kneel / stand elephant" />
+	<string
+		id="str_key_description.WarElephantsHotKeyCategory_6801"
+		text="{=we_key_02}Makes your war elephant kneel, or stand up again. Works on the elephant you ride, or a riderless one beside you, while it stands still." />
+</strings>

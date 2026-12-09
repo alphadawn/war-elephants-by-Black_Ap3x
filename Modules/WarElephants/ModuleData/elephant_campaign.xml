@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WHAT AN ELEPHANT COSTS ON THE CAMPAIGN MAP, 2026-09-15 (the user's numbers).
+  Split into the player's clan and everyone else, 2026-09-16 (the user: "easier for
+  the AI to have elephants and harder for the player": the AI cannot weigh a
+  speed/food/wage cost against anything, so a shared cost either starved it or was
+  ignored; this way it still pays something, just far less).
+
+  Read once by WarElephants.dll when the game starts (after the main menu loads),
+  so a change here needs a game restart. Not a game XML type and NOT listed in
+  SubModule.xml.
+
+  "An elephant" is every troop in the party riding a war_elephant (heroes too) and
+  every spare War Elephant in its inventory. "The player" is the player's WHOLE
+  CLAN: the party the player directly controls, and any led by a companion or
+  family member (MobileParty.ActualClan == Clan.PlayerClan). Every other party,
+  AI lords included, is "AI" and uses the _ai numbers.
+
+    speed_per_elephant / _ai       party speed lost per elephant, as a share:
+                                   0.10 = -10%. Adds to the game's other speed
+                                   factors (night -25%, forest -30%, ...); shown as
+                                   "War elephants" in the tooltip. Not applied at sea.
+    min_speed                      the party is never slower than this either way
+                                   (the game's own minimum is also 1)
+    food_per_elephant / _ai        food each elephant eats per day, on top of the
+                                   men (20 men eat 1 food a day); shown as "War
+                                   elephants" in the food tooltip. Food perks still
+                                   apply on top.
+    wage_per_elephant_troop / _ai  the daily wage of each troop riding an elephant,
+                                   instead of his tier's (a tier-6 troop is paid 17).
+                                   Spare elephants in the inventory are paid nothing.
+    <UpgradeCost troop gold gold_ai>
+                                   gold to upgrade INTO this troop, instead of the
+                                   game's tier-based price. gold_ai for every party
+                                   outside the player's clan.
+-->
+<ElephantCampaign
+	speed_per_elephant="0.10" speed_per_elephant_ai="0.03"
+	min_speed="1"
+	food_per_elephant="3" food_per_elephant_ai="1"
+	wage_per_elephant_troop="100" wage_per_elephant_troop_ai="30">
+	<UpgradeCost troop="war_elephant_rider" gold="2000" gold_ai="500" />
+	<UpgradeCost troop="we_elephant_howdah_archers" gold="2000" gold_ai="500" />
+	<UpgradeCost troop="we_elephant_howdah_mixed" gold="2000" gold_ai="500" />
+	<UpgradeCost troop="we_elephant_howdah_javelins" gold="2000" gold_ai="500" />
+	<UpgradeCost troop="we_elephant_howdah_pike" gold="2000" gold_ai="500" />
+	<UpgradeCost troop="we_elephant_killer" gold="3000" gold_ai="750" />
+</ElephantCampaign>

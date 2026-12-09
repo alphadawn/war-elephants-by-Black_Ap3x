@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WHO RIDES IN WHICH HOWDAH. 2026-09-12.
+
+  Read by WarElephants.dll at the start of every battle, so changes here need no
+  restart: save, then start the next battle. It is not a game XML type and is NOT
+  listed in SubModule.xml; only our DLL reads it.
+
+  One Howdah block per crewed howdah item. Inside it, up to two Crewman lines:
+  the tower holds two men, the first stands front left, the second back right.
+
+    troop="..."   the id of a troop: one of ours in howdah_troops.xml, or any
+                  game troop (aserai_archer, imperial_archer, ...). Never a hero.
+
+  A crewman fights with his troop's own weapons. To give him different ones,
+  list up to four Weapon lines inside his Crewman; they fill his four weapon
+  slots in order and replace all of his own:
+
+      <Crewman troop="we_howdah_archer">
+          <Weapon id="noble_bow" />
+          <Weapon id="bodkin_arrows_a" />
+          <Weapon id="bodkin_arrows_a" />
+          <Weapon id="aserai_sword_3_t3" />
+      </Crewman>
+
+  TO ADD ANOTHER CREWED HOWDAH (the same tower, a new crew)
+    1. In items/elephants.xml copy one of the crewed Item entries. Give it a new
+       id and name; keep mesh="er_elephant_howdah_1a", Type="HorseHarness" and
+       family_type="1".
+    2. Add a Howdah block below with item="that new id" and its crewmen.
+    3. New troops go in howdah_troops.xml (instructions at its top).
+    4. Restart the game (new items and troops load at start), then run
+       python tools/preflight.py: check 7d finds typos in any of this.
+
+  If this file goes missing or cannot be read, the DLL falls back to its
+  built-in crews and says so in bin/Win64_Shipping_Client/warelephants_patch.log;
+  so does a troop or weapon it cannot find.
+-->
+<HowdahCrews>
+
+	<Howdah item="war_elephant_howdah_javelins">
+		<Crewman troop="we_howdah_javelineer" />
+		<Crewman troop="we_howdah_javelineer" />
+	</Howdah>
+
+	<Howdah item="war_elephant_howdah_archers">
+		<Crewman troop="we_howdah_archer" />
+		<Crewman troop="we_howdah_archer" />
+	</Howdah>
+
+	<Howdah item="war_elephant_howdah_pike">
+		<Crewman troop="we_howdah_pikeman" />
+		<Crewman troop="we_howdah_javelineer" />
+	</Howdah>
+
+	<!-- added 2026-09-12 as the worked example of a new crew: one of each -->
+	<Howdah item="war_elephant_howdah_mixed">
+		<Crewman troop="we_howdah_archer" />
+		<Crewman troop="we_howdah_javelineer" />
+	</Howdah>
+
+</HowdahCrews>

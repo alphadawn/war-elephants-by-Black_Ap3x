@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WHERE WAR ELEPHANTS ARE SOLD, 2026-09-15.
+
+  Upgrading a troop onto an elephant uses up a War Elephant from the party's
+  inventory, and nothing in the game produces elephants: market horses come from
+  village production, which is hard-coded. So WarElephants.dll keeps some for sale
+  in the markets of the towns listed here. Read once when a campaign starts or
+  loads; not a game XML type and NOT listed in SubModule.xml.
+
+    item           the item stocked (war_elephant)
+    stock          most a town keeps for sale at once
+    restock_days   on average one more every this many days, while under stock
+    <Culture id>   towns of this culture sell them (aserai = the Aserai towns)
+
+  A new campaign starts with every listed town at full stock. The price is the
+  item's value (elephants.xml, value="14000") times the market's usual 0.8 to 1.3.
+  Towns do not buy elephants back up on their own (the category has no demand).
+-->
+<ElephantMarket item="war_elephant" stock="2" restock_days="5">
+	<Culture id="aserai" />
+</ElephantMarket>

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HOWDAH CREW TROOPS - the soldiers who ride in the crewed howdahs. 2026-09-12.
+
+  These are ordinary Bannerlord troops (NPCCharacter), registered in SubModule.xml.
+  Which of them ride in which howdah is decided in howdah_crews.xml, not here.
+  They exist only as howdah crew: they are in no party, no troop tree and no shop,
+  and is_hidden_encyclopedia keeps them out of the encyclopedia.
+
+  TO MAKE YOUR OWN CREW TROOP
+    1. Copy one NPCCharacter below and give it a new id (letters, digits and _ only,
+       unique in the whole game; the we_howdah_ start keeps ours apart) and a name.
+    2. Change its skills and gear. A crewman fights with exactly what is in his
+       EquipmentRoster:
+         Item0 to Item3   his four weapon slots (weapon, ammunition, sidearm, ...)
+         Head, Body, Leg, Gloves, Cape   armour
+       Every id must be an existing item, written Item.<id>.
+    3. Use him in howdah_crews.xml, then RESTART THE GAME: troops are loaded once,
+       when the game starts. (howdah_crews.xml itself is read every battle.)
+    4. Run python tools/preflight.py: check 7d finds typos in any of this.
+
+  RULES THAT MATTER
+    * The face MUST be a BodyProperty template, as below. Pointing it at another
+      troop (NPCCharacter.x) once made every character in the game render squished.
+    * Give him weapons that work from 4 m up: bows, crossbows, javelins, throwing
+      axes. Long spears and pikes reach only riders and anyone standing close.
+    * Skills decide how well he uses them: Bow, Crossbow, Throwing, Polearm,
+      OneHanded, TwoHanded, Athletics.
+    * Never use a hero or lord as crew; the DLL refuses heroes.
+    * Several EquipmentRoster blocks give him a random one of them each battle.
+-->
+<NPCCharacters>
+
+	<!-- two per javelin howdah, one in the pike howdah: four stacks of javelins -->
+	<NPCCharacter
+		id="we_howdah_javelineer"
+		default_group="Ranged"
+		level="16"
+		name="{=we_crew_01}Howdah Javelineer"
+		occupation="Soldier"
+		culture="Culture.aserai"
+		is_hidden_encyclopedia="true">
+		<face>
+			<face_key_template value="BodyProperty.fighter_aserai" />
+		</face>
+		<skills>
+			<skill id="Athletics" value="80" />
+			<skill id="OneHanded" value="60" />
+			<skill id="Polearm" value="60" />
+			<skill id="Throwing" value="110" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.eastern_javelin_2_t3" />
+				<equipment slot="Item1" id="Item.eastern_javelin_2_t3" />
+				<equipment slot="Item2" id="Item.eastern_javelin_2_t3" />
+				<equipment slot="Item3" id="Item.eastern_javelin_2_t3" />
+				<!-- elite, no gold (2026-09-15): the heavy look, a closed steel cap
+				     and lamellar, unlike the archer's open cap and gambeson -->
+				<equipment slot="Head" id="Item.closed_desert_helmet_with_mail" />
+				<equipment slot="Cape" id="Item.desert_scale_shoulders" />
+				<equipment slot="Body" id="Item.desert_lamellar" />
+				<equipment slot="Leg" id="Item.plated_strip_boots" />
+				<equipment slot="Gloves" id="Item.reinforced_mail_mitten" />
+			</EquipmentRoster>
+		</Equipments>
+	</NPCCharacter>
+
+	<!-- two per archer howdah: a bow, two quivers, and a sword in case they reach him -->
+	<NPCCharacter
+		id="we_howdah_archer"
+		default_group="Ranged"
+		level="21"
+		name="{=we_crew_02}Howdah Archer"
+		occupation="Soldier"
+		culture="Culture.aserai"
+		is_hidden_encyclopedia="true">
+		<face>
+			<face_key_template value="BodyProperty.fighter_aserai_veteran" />
+		</face>
+		<skills>
+			<skill id="Athletics" value="80" />
+			<skill id="OneHanded" value="70" />
+			<skill id="Bow" value="110" />
+			<skill id="Throwing" value="40" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.longbow_recurve_desert_bow" />
+				<equipment slot="Item1" id="Item.barbed_arrows" />
+				<equipment slot="Item2" id="Item.barbed_arrows" />
+				<equipment slot="Item3" id="Item.aserai_sword_3_t3" />
+				<!-- elite, no gold (2026-09-15): the Aserai Master Archer's armour,
+				     an open pointed cap and gambeson over mail -->
+				<equipment slot="Head" id="Item.pointed_skullcap_over_mail" />
+				<equipment slot="Body" id="Item.aserai_archer_armor" />
+				<equipment slot="Leg" id="Item.plated_strip_boots" />
+				<equipment slot="Gloves" id="Item.reinforced_leather_vambraces" />
+			</EquipmentRoster>
+		</Equipments>
+	</NPCCharacter>
+
+	<!-- one in the pike howdah: a pike, for riders and anyone who closes in -->
+	<NPCCharacter
+		id="we_howdah_pikeman"
+		default_group="Infantry"
+		level="21"
+		name="{=we_crew_03}Howdah Pikeman"
+		occupation="Soldier"
+		culture="Culture.aserai"
+		is_hidden_encyclopedia="true">
+		<face>
+			<face_key_template value="BodyProperty.fighter_aserai_veteran" />
+		</face>
+		<skills>
+			<skill id="Athletics" value="80" />
+			<skill id="OneHanded" value="70" />
+			<skill id="Polearm" value="110" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.simple_pike_t2" />
+				<equipment slot="Head" id="Item.brass_aserai_helmet_b_leather" />
+				<equipment slot="Body" id="Item.aserai_scale_armor_on_cloth" />
+				<equipment slot="Leg" id="Item.eastern_leather_boots" />
+				<equipment slot="Gloves" id="Item.buttoned_leather_bracers" />
+			</EquipmentRoster>
+		</Equipments>
+	</NPCCharacter>
+
+</NPCCharacters>

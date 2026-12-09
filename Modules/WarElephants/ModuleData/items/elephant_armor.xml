@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  THE ELEPHANT'S LAMELLAR ARMOUR. Moved out of elephants.xml on 2026-09-22, into a
+  file of its own, so the Eagle Rising edition can leave it out by simply not
+  copying this file (tools/make_er_variant.py, NOT_IN_ER). The user wants that
+  edition to carry the elephant and the howdahs only: no elephant armour, no human
+  armour, no Elephant Killer. ModuleData/items is registered as a FOLDER in
+  SubModule.xml, so every .xml in it loads; a file that is not there simply does
+  not exist, with nothing else to keep in step.
+
+  LAMELLAR ARMOUR, 2026-09-14: bronze helmet with horns, quilted ear guards,
+  lamellar coat over quilted padding, chest and rump curtains, leg sleeves.
+  Mesh from elephant_armour/for_kit/we_elephant_armour_1a.fbx, written and
+  verified by tools/armor/7_export_armour.py (same checks as the howdah).
+  No tower, so no crew. Stats are a first guess, to be balanced in play.
+
+  body_armor went 45 to 70 on 2026-09-15, when the user swapped the 150 health it
+  used to add for armour instead.
+
+  THE MESH MUST BE IN THE KIT BEFORE THE GAME STARTS (as for the howdah):
+  preflight 7c refuses to pass until we_elephant_armour_1a and both of its
+  materials (we_armour_metal, we_armour_cloth, with skinning on) are in the
+  module's Assets. Kit steps: elephant_armour/for_kit/README_IMPORT.md.
+-->
+<Items>
+
+	<Item
+		id="war_elephant_lamellar_armour"
+		name="{=we_armour_01}War Elephant Lamellar Armour{@Plural}war elephant lamellar armours{\@}"
+		mesh="we_elephant_armour_1a"
+		culture="Culture.aserai"
+		subtype="body_armor"
+		weight="120"
+		difficulty="0"
+		value="9500"
+		appearance="1.0"
+		is_merchandise="true"
+		Type="HorseHarness">
+		<ItemComponent>
+			<Armor
+				body_armor="70"
+				mane_cover_type="none"
+				maneuver_bonus="-6"
+				speed_bonus="-3"
+				charge_bonus="8"
+				family_type="1"
+				material_type="Plate" />
+		</ItemComponent>
+	</Item>
+
+</Items>

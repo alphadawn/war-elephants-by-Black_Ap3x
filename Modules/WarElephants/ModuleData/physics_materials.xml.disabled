@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DECLARES the war elephant's own sound and collision class, 2026-09-13.
+
+  Native's ModuleData/physics_materials.xml ends with
+  <sound_and_collision_info_class_definitions>, listing every class the game
+  knows: human, horse, camel, ovine, boar, bovine, donkey, goose, chicken, dog.
+  A class used by a Monster (monsters.xml) and described in collision_infos.xml
+  must be declared here too. The first attempt skipped it: the class was unknown,
+  and the game crashed natively the moment the player moved in a battle.
+
+  Only the class is declared. No physics material is added or redefined: the
+  engine reads this file after Native's, as it reads our other engine files,
+  which only add their own entries. Registered in project.mbproj as
+  soln_physics_materials, as Native registers its own.
+-->
+<base>
+	<sound_and_collision_info_class_definitions>
+		<sound_and_collision_info_class_definition
+			name="war_elephant" />
+	</sound_and_collision_info_class_definitions>
+</base>

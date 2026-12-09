@@ -1,0 +1,18 @@
+{
+  "adder": "rider_elephant_walk",
+  "attack": "rider_elephant_walk",
+  "canter": "rider_elephant_run",
+  "fall": "rider_fall_right",
+  "gallop": "rider_elephant_run",
+  "idle": "rider_elephant_idle",
+  "impact": "rider_elephant_walk",
+  "jump": "rider_elephant_walk",
+  "kneel": "rider_elephant_walk",
+  "look": "rider_elephant_walk",
+  "stand": "rider_elephant_idle",
+  "stop": "rider_elephant_walk",
+  "trot": "rider_elephant_run",
+  "turn": "rider_elephant_walk",
+  "walk": "rider_elephant_walk",
+  "walk_back": "rider_elephant_walk"
+}

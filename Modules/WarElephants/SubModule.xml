@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Module>
+	<Name value="War Elephants" />
+	<Id value="WarElephants" />
+	<Version value="v1.0.0" />
+	<ModuleType value="Community" />
+	<SingleplayerModule value="true" />
+	<MultiplayerModule value="false" />
+	<DependedModules>
+		<!-- Harmony must load before us: WarElephants.dll applies a Harmony patch
+		     (ElephantSelfDamagePatch, from OnBeforeInitialModuleScreenSetAsRoot). -->
+		<DependedModule Id="Bannerlord.Harmony" />
+		<DependedModule Id="Native" />
+		<DependedModule Id="SandBoxCore" />
+		<DependedModule Id="Sandbox" />
+		<DependedModule Id="StoryMode" Optional="true" />
+	</DependedModules>
+	<!--
+	  WarElephants.dll: the mod's C# (src/WarElephants, built by build_patch.ps1).
+
+	  Mission behaviours, added to every mission (no patching): the kneel key
+	  (ElephantKneelBehavior), the elephant's attacks, charge, panic and sounds
+	  (ElephantCombatBehavior), the howdah crews (ElephantCrewBehavior) and the
+	  elephant formation (ElephantFormationBehavior). The campaign's elephant market
+	  is a CampaignBehavior (ElephantEconomy.cs).
+
+	  Harmony patches, applied from OnBeforeInitialModuleScreenSetAsRoot, never from
+	  OnSubModuleLoad, where patching broke every character preview (see
+	  ELEPHANT_HANDOFF.md): ElephantSelfDamagePatch, ElephantCampaignPatch,
+	  ElephantFormationUi, ElephantSiegeMountPatch and ElephantCrewDeathPatch.
+	  Two halves wait for the first battle: the formation shout and the player's own
+	  siege spawn (SandBox.dll is not loaded earlier).
+
+	  The 2026-09-02 tableau and map-icon patches stay off
+	  (SubModule.EnablePatches = false): they only moved the old crash elsewhere.
+	-->
+	<SubModules>
+		<SubModule>
+			<Name value="WarElephants" />
+			<DLLName value="WarElephants.dll" />
+			<SubModuleClassType value="WarElephants.SubModule" />
+			<Tags>
+				<Tag key="DedicatedServerType" value="none" />
+				<Tag key="IsNoRenderModeElement" value="false" />
+			</Tags>
+		</SubModule>
+	</SubModules>
+	<Xmls>
+		<!--
+		  Order matters: the Monster must exist before the item that references it.
+
+		  ActionSets is deliberately NOT registered here. Action sets are an
+		  ENGINE-level resource registered by ModuleData/project.mbproj, which is
+		  read before these managed XML tables. Adding an ActionSets node here
+		  would be a second registration of the same file.
+
+		  SkeletonScales is deliberately NOT registered either. skeleton_scales.xml
+		  scales horse_skeleton bones, none of which exist on elephant_skeleton,
+		  and its 1.35x inflation only existed to enlarge a horse-sized mesh. The
+		  real elephant mesh is correctly proportioned at 1 unit = 1 m: 2.637 m at
+		  the chest. Size is tuned through the item's body_length instead. The file
+		  is left on disk but inert.
+		-->
+		<XmlNode>
+			<XmlName id="Monsters" path="monsters" />
+		</XmlNode>
+		<XmlNode>
+			<XmlName id="Items" path="items" />
+			<IncludedGameTypes>
+				<GameType value="Campaign" />
+				<GameType value="CampaignStoryMode" />
+				<GameType value="CustomGame" />
+				<GameType value="EditorGame" />
+			</IncludedGameTypes>
+		</XmlNode>
+		<!--
+		  THE MAMLUKE LINE'S ELEPHANTS, 2026-09-15 (before: the diagnostic
+		  war_elephant_rider of 2026-09-04): War Elephant Rider and the three howdah
+		  elephants he upgrades to. spnpccharacters_elephant.xslt beside the file
+		  puts them in the vanilla Aserai tree (and the Elephant Killer after the
+		  Veteran Faris). Registered after Items: the troops reference
+		  Item.war_elephant, so the item table must exist first.
+		-->
+		<XmlNode>
+			<XmlName id="NPCCharacters" path="spnpccharacters_elephant" />
+			<IncludedGameTypes>
+				<GameType value="Campaign" />
+				<GameType value="CampaignStoryMode" />
+				<GameType value="CustomGame" />
+			</IncludedGameTypes>
+		</XmlNode>
+		<!--
+		  HOWDAH CREW TROOPS, 2026-09-12: the soldiers the crewed howdahs carry.
+		  Which of them ride in which howdah is ModuleData/howdah_crews.xml, which
+		  WarElephants.dll reads itself every battle and is deliberately NOT
+		  registered here (it is not a game XML type).
+		-->
+		<XmlNode>
+			<XmlName id="NPCCharacters" path="howdah_troops" />
+			<IncludedGameTypes>
+				<GameType value="Campaign" />
+				<GameType value="CampaignStoryMode" />
+				<GameType value="CustomGame" />
+			</IncludedGameTypes>
+		</XmlNode>
+		<!--
+		  2026-09-15: the name of the War Elephant item category, which the upgrade
+		  requirement shows ("requires a War Elephant"). The category itself is made
+		  by WarElephants.dll (ElephantEconomy.cs); vanilla's are C#, not XML.
+		-->
+		<XmlNode>
+			<XmlName id="GameText" path="elephant_strings" />
+		</XmlNode>
+		<!--
+		  ELEPHANT KILLER, 2026-09-15: an elite rider on the armoured elephant
+		  (war_elephant_lamellar_armour). After Items: he references the elephant and
+		  the armour. The Eagle Rising edition swaps the file for one in its own gear.
+		-->
+		<XmlNode>
+			<XmlName id="NPCCharacters" path="elephant_killer" />
+			<IncludedGameTypes>
+				<GameType value="Campaign" />
+				<GameType value="CampaignStoryMode" />
+				<GameType value="CustomGame" />
+			</IncludedGameTypes>
+		</XmlNode>
+	</Xmls>
+</Module>
+

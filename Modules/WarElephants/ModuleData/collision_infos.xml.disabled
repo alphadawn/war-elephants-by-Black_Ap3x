@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The war elephant's own sound and collision class, 2026-09-13.
+
+  GENERATED from Native's ModuleData/collision_infos.xml: an exact copy of the
+  "horse" class, renamed war_elephant, with the sound removed from its pace_1 to
+  pace_5 footstep effects only. Its dust particles, and the jump, land, bodyfall
+  and slide effects, are kept as the horse has them.
+
+  Why: monsters.xml gave the elephant sound_and_collision_info_class="horse",
+  and each pace's collision_effect plays the horse hooves. Unticking
+  make_walk_sound on the gait clips silenced neither the hooves nor the dust
+  (tested 2026-09-13). The elephant's footsteps come from the user's own
+  recordings, played from C# (ElephantCombatBehavior.Sounds.cs).
+
+  A pace effect with no sound is valid: one of the horse's own materials has
+  none. Only this class is declared here, as our other engine files declare only
+  their own entries. Registered in project.mbproj as soln_collision_infos.
+
+  The class is DECLARED in physics_materials.xml and has its voices in
+  voice_definitions.xml. The first version shipped this file alone, and the
+  game crashed natively the moment the player moved in a battle (2026-09-13):
+  the class was never declared.
+-->
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+      type="collision_infos">
+  <collision_infos>
+    <monster sound_and_collision_info_class="war_elephant">
+			<collision_info second_material="default">
+				<collision_effect effect_type="pace_1" particle="psys_game_hoof_default_col_s" trail_particle="psys_game_hoof_dust_on_default" decal="" />
+				<collision_effect effect_type="pace_2" particle="psys_game_hoof_default_col_s" trail_particle="psys_game_hoof_dust_on_default" decal="" />
+				<collision_effect effect_type="pace_3" particle="psys_game_hoof_default_col_s" trail_particle="psys_game_hoof_dust_on_default" decal="" />
+				<collision_effect effect_type="pace_4" particle="psys_game_hoof_default_col" trail_particle="psys_game_hoof_dust_on_default" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="psys_game_hoof_default_col" trail_particle="psys_game_hoof_dust_on_default" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="psys_game_hoof_default_col_s" decal="" sound="event:/mission/movement/footsteps/horse/jump/default" />
+				<collision_effect effect_type="land" particle="psys_game_hoof_default_col_s" decal="" sound="event:/mission/movement/footsteps/horse/land/default" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/default" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/dirt" />
+			</collision_info>
+			<collision_info second_material="wood">
+				<collision_effect effect_type="pace_1" particle="" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_2" particle="" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_3" particle="" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_4" particle="" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="" decal="" sound="event:/mission/movement/footsteps/horse/jump/wood" />
+				<collision_effect effect_type="land" particle="" decal="" sound="event:/mission/movement/footsteps/horse/land/wood" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/wood" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/wood" />
+			</collision_info>
+			<collision_info second_material="wood_nonstick" fallback_material_for_effects="wood" />
+			<collision_info second_material="pot" fallback_material_for_effects="wood" />
+			<collision_info second_material="siege_engines" fallback_material_for_effects="wood" />
+			<collision_info second_material="grass">
+				<collision_effect effect_type="pace_1" particle="psys_game_hoof_grass_col_s" trail_particle="psys_game_hoof_dust_on_grass" decal="" />
+				<collision_effect effect_type="pace_2" particle="psys_game_hoof_grass_col_s" trail_particle="psys_game_hoof_dust_on_grass" decal="" />
+				<collision_effect effect_type="pace_3" particle="psys_game_hoof_grass_col_s" trail_particle="psys_game_hoof_dust_on_grass" decal="" />
+				<collision_effect effect_type="pace_4" particle="psys_game_hoof_grass_col" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="psys_game_hoof_grass_col" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="psys_game_hoof_grass_col_s" decal="" sound="event:/mission/movement/footsteps/horse/jump/default" />
+				<collision_effect effect_type="land" particle="psys_game_hoof_grass_col_s" decal="" sound="event:/mission/movement/footsteps/horse/land/default" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/default" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/grass" />
+			</collision_info>
+			<collision_info second_material="rustle">
+				<collision_effect effect_type="pace_1" particle="psys_game_hoof_grass_col_s" trail_particle="psys_game_hoof_dust_on_grass" decal="" />
+				<collision_effect effect_type="pace_2" particle="psys_game_hoof_grass_col_s" trail_particle="psys_game_hoof_dust_on_grass" decal="" />
+				<collision_effect effect_type="pace_3" particle="psys_game_hoof_grass_col_s" trail_particle="psys_game_hoof_dust_on_grass" decal="" />
+				<collision_effect effect_type="pace_4" particle="psys_game_hoof_grass_col" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="psys_game_hoof_grass_col" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="psys_game_hoof_grass_col_s" decal="" sound="event:/mission/movement/footsteps/horse/jump/rustle" />
+				<collision_effect effect_type="land" particle="psys_game_hoof_grass_col_s" decal="" sound="event:/mission/movement/footsteps/horse/land/rustle" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/default" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/rustle" />
+			</collision_info>
+			<collision_info second_material="stone">
+				<collision_effect effect_type="pace_1" particle="psys_game_hoof_default_col_s" trail_particle="psys_game_hoof_dust_on_default" decal="" />
+				<collision_effect effect_type="pace_2" particle="psys_game_hoof_default_col_s" trail_particle="psys_game_hoof_dust_on_default" decal="" />
+				<collision_effect effect_type="pace_3" particle="psys_game_hoof_default_col_s" trail_particle="psys_game_hoof_dust_on_default" decal="" />
+				<collision_effect effect_type="pace_4" particle="psys_game_hoof_stone_col" trail_particle="psys_game_hoof_dust_on_stone" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="psys_game_hoof_stone_col" trail_particle="psys_game_hoof_dust_on_stone" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="psys_game_hoof_stone_col" decal="" sound="event:/mission/movement/footsteps/horse/jump/stone" />
+				<collision_effect effect_type="land" particle="psys_game_hoof_stone_col" decal="" sound="event:/mission/movement/footsteps/horse/land/stone" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/default" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/stone" />
+			</collision_info>
+			<collision_info second_material="sand">
+				<collision_effect effect_type="pace_1" particle="psys_game_hoof_sand_col_s" trail_particle="psys_game_hoof_dust" decal="" />
+				<collision_effect effect_type="pace_2" particle="psys_game_hoof_sand_col_s" trail_particle="psys_game_hoof_dust" decal="" />
+				<collision_effect effect_type="pace_3" particle="psys_game_hoof_sand_col_s" trail_particle="psys_game_hoof_dust" decal="" />
+				<collision_effect effect_type="pace_4" particle="psys_game_hoof_sand_col" trail_particle="psys_game_hoof_dust" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="psys_game_hoof_sand_col" trail_particle="psys_game_hoof_dust" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="psys_game_hoof_sand_col_s" decal="" sound="event:/mission/movement/footsteps/horse/jump/sand" />
+				<collision_effect effect_type="land" particle="psys_game_hoof_sand_col_s" decal="" sound="event:/mission/movement/footsteps/horse/land/sand" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/default" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/sand" />
+			</collision_info>
+			<collision_info second_material="path" fallback_material_for_effects="stone" />
+			<collision_info second_material="snow">
+				<collision_effect effect_type="pace_1" particle="psys_game_hoof_sand_col_s" trail_particle="psys_game_hoof_dust_snow" decal="" />
+				<collision_effect effect_type="pace_2" particle="psys_game_hoof_sand_col_s" trail_particle="psys_game_hoof_dust_snow" decal="" />
+				<collision_effect effect_type="pace_3" particle="psys_game_hoof_sand_col_s" trail_particle="psys_game_hoof_dust_snow" decal="" />
+				<collision_effect effect_type="pace_4" particle="psys_game_hoof_sand_col" trail_particle="psys_game_hoof_dust_snow" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="psys_game_hoof_sand_col" trail_particle="psys_game_hoof_dust_snow" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="psys_game_hoof_sand_col_s" decal="" sound="event:/mission/movement/footsteps/horse/jump/snow" />
+				<collision_effect effect_type="land" particle="psys_game_hoof_sand_col_s" decal="" sound="event:/mission/movement/footsteps/horse/land/snow" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/default" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/snow" />
+			</collision_info>
+			<collision_info second_material="ice" fallback_material_for_effects="snow" />
+			<collision_info second_material="adobe" fallback_material_for_effects="stone" />
+			<collision_info second_material="straw" fallback_material_for_effects="default">
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/grass" />
+			</collision_info>
+			<collision_info second_material="fabric">
+				<collision_effect effect_type="pace_1" particle="" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_2" particle="" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_3" particle="" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_4" particle="" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="" decal="" sound="event:/mission/movement/footsteps/horse/jump/snow" />
+				<collision_effect effect_type="land" particle="" decal="" sound="event:/mission/movement/footsteps/horse/land/snow" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/wood" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/snow" />
+			</collision_info>
+			<collision_info second_material="metal">
+				<collision_effect effect_type="pace_1" particle="" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_2" particle="" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_3" particle="" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_4" particle="" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="" decal="" sound="event:/mission/movement/footsteps/horse/jump/stone" />
+				<collision_effect effect_type="land" particle="" decal="" sound="event:/mission/movement/footsteps/horse/land/stone" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/default" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/stone" />
+			</collision_info>
+			<collision_info second_material="mud">
+				<collision_effect effect_type="pace_1" particle="psys_game_hoof_mud_col_s" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_2" particle="psys_game_hoof_mud_col_s" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_3" particle="psys_game_hoof_mud_col_s" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_4" particle="psys_game_hoof_mud_col" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="psys_game_hoof_mud_col" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="psys_game_hoof_mud_col_s" decal="" sound="event:/mission/movement/footsteps/horse/jump/default" />
+				<collision_effect effect_type="land" particle="psys_game_hoof_mud_col_s" decal="" sound="event:/mission/movement/footsteps/horse/land/default" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/default" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/mud" />
+			</collision_info>
+			<collision_info second_material="soil">
+				<collision_effect effect_type="pace_1" particle="psys_game_hoof_soil_col_s" trail_particle="psys_game_hoof_dust_on_soil" decal="" />
+				<collision_effect effect_type="pace_2" particle="psys_game_hoof_soil_col_s" trail_particle="psys_game_hoof_dust_on_soil" decal="" />
+				<collision_effect effect_type="pace_3" particle="psys_game_hoof_soil_col_s" trail_particle="psys_game_hoof_dust_on_soil" decal="" />
+				<collision_effect effect_type="pace_4" particle="psys_game_hoof_soil_col" trail_particle="psys_game_hoof_dust_on_soil" decal="" />
+				<collision_effect effect_type="pace_5" particle="psys_game_hoof_soil_col" trail_particle="psys_game_hoof_dust_on_soil" decal="" />
+				<collision_effect effect_type="jump" particle="psys_game_hoof_soil_col_s" decal="" />
+				<collision_effect effect_type="land" particle="psys_game_hoof_soil_col_s" decal="" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/default" />
+				<collision_effect effect_type="slide" particle="" decal="" />
+			</collision_info>
+			<collision_info second_material="water">
+				<collision_effect effect_type="pace_1" particle="psys_game_hoof_water_col_s" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_2" particle="psys_game_hoof_water_col_s" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_3" particle="psys_game_hoof_water_col_s" trail_particle="" decal="" />
+				<collision_effect effect_type="pace_4" particle="psys_game_hoof_water_coll" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="pace_5" particle="psys_game_hoof_water_coll" trail_particle="" decal="" one_shot="true" />
+				<collision_effect effect_type="jump" particle="psys_game_hoof_water_col_s" decal="" sound="event:/mission/movement/footsteps/horse/jump/water" />
+				<collision_effect effect_type="land" particle="psys_game_hoof_water_col_s" decal="" sound="event:/mission/movement/footsteps/horse/land/water" />
+				<collision_effect effect_type="bodyfall" particle="" decal="" sound="event:/physics/bodyfall/horse/water" />
+				<collision_effect effect_type="slide" particle="" decal="" sound="event:/mission/movement/footsteps/horse/slide/water" />
+				<collision_effect effect_type="pass_through" sound="event:/physics/water" do_not_send_armor_parameter_to_sound="true" upper_bound_of_size_parameter_for_sound="5000" />
+			</collision_info>
+		</monster>
+  </collision_infos>
+</base>

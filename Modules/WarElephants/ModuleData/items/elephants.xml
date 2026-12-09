@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  mesh="war_elephant_body" is the mesh imported from
+  art/bannerlord_export_clean60/war_elephant/mesh/war_elephant_body.fbx
+  It must exist in an AssetPackage this module loads. If the Modding Kit names
+  the imported mesh resource something else, change it here to match exactly -
+  an unresolved mesh name leaves an invisible mount.
+
+  skeleton_scale was REMOVED. It pointed at Scale.war_elephant, which scales
+  horse_skeleton bones that do not exist on elephant_skeleton, and its 1.35x
+  inflation only existed to blow a horse-sized mesh up to elephant size. The
+  real mesh already stands 2.64 m at the chest at 1 unit = 1 m.
+
+  body_length is the ONLY size control. It starts at 100 deliberately: this is
+  the milestone-3 baseline, and non-default body length can disturb rider
+  placement. Prove seating at 100 before changing it.
+
+  No <Materials> block: the material baked into the .tpac at import time is
+  used as-is. Add one only if you want randomised hide colours per animal.
+-->
+<Items>
+
+	<!-- ============================ mounts ============================ -->
+
+	<!--
+	  HEALTH, 2026-09-15: 600. A mount's health is its Monster's hit_points (900,
+	  monsters.xml) plus extra_health here, so -300 makes 600. The Monster keeps 900
+	  because the game also judges critical and low blows against it. It was +380
+	  (1280). No harness adds health; the lamellar armour's extra protection is its
+	  body_armor below.
+
+	  CATEGORY, 2026-09-15: war_elephant, not horse. Troops that upgrade onto an
+	  elephant need one in the party's inventory (upgrade_requires="ItemCategory.
+	  war_elephant"), as cavalry needs a horse. The category is made by
+	  WarElephants.dll before any XML loads (ElephantEconomy.cs), with the noble
+	  horse's settings; elephant_market.xml says which towns sell them.
+	-->
+	<Item
+		id="war_elephant"
+		name="{=we_elephant_01}War Elephant{@Plural}war elephants{\@}"
+		mesh="war_elephant_body"
+		subtype="horse"
+		item_category="war_elephant"
+		culture="Culture.aserai"
+		weight="2800"
+		value="14000"
+		difficulty="120"
+		appearance="1.0"
+		is_merchandise="true"
+		Type="Horse">
+		<ItemComponent>
+			<Horse
+				monster="Monster.war_elephant"
+				maneuver="16"
+				speed="34"
+				charge_damage="60"
+				body_length="100"
+				extra_health="-300"
+				is_mountable="true"
+				modifier_group="horse" />
+		</ItemComponent>
+	</Item>
+
+	<!-- TEMPORARILY REMOVED elephant_tusker while isolating the render crash;
+	     restore from elephants.xml.all3.bak -->
+	<!-- A baggage elephant: cannot be ridden, hauls goods instead. -->
+	<!-- TEMPORARILY REMOVED elephant_pack while isolating the render crash;
+	     restore from elephants.xml.all3.bak -->
+<!--
+	  TEMPORARY - added 2026-09-02 to isolate the equip crash. Delete both once
+	  the cause is found.
+
+	  Equip them in this order and note which crash:
+
+	    zz_test_native  = native mesh + native Monster, wrapped in OUR item XML.
+	                      If this crashes, the fault is our item definition
+	                      itself, not the elephant assets at all.
+
+	    zz_test_monster = native mesh + OUR Monster.war_elephant.
+	                      Only reaches here if zz_test_native was fine.
+	                      Crashes  -> the fault is in monsters.xml.
+	                      Works    -> the fault is our mesh/skeleton/animations,
+	                                  and no XML edit will fix it; the Kit asset
+	                                  chain has to be rebuilt.
+
+	  Note zz_test_monster puts a horse mesh on elephant_skeleton, so it will look
+	  wrong or invisible. That does not matter - we only care whether it CRASHES.
+	-->
+
+<!-- ======================= harness / howdah ======================= -->
+	<!--
+	  The howdah, 2026-09-12, imported and CONFIRMED IN GAME the same day. Mesh
+	  from elephant_howdah/for_kit/er_elephant_howdah_1a.fbx, written and verified
+	  by tools/elephant_export_howdah.py; mesh= is the mesh object in that FBX.
+	  The Kit put it in Assets/elephant_howdah/er_elephant_howdah_1a_geo.tpac.
+
+	  THE MESH MUST BE IN THE KIT BEFORE THE GAME STARTS. An item pointing at a
+	  mesh that no loaded AssetPackage holds faults natively rather than failing
+	  gracefully. preflight refuses to pass until er_elephant_howdah_1a and both
+	  of its materials (with skinning on) are in the module's Assets.
+
+	  family_type="1" matches Monster.war_elephant. The inventory only lets a
+	  harness onto a mount whose Monster has the same family_type
+	  (TaleWorlds.CampaignSystem.ViewModelCollection, the HorseHarness slot
+	  check). Horses are family 1 too, so it will also go on a horse - don't: it
+	  is skinned to the elephant's 60 bones and will render as garbage on a
+	  horse's skeleton. The Monster can't simply get a family of its own:
+	  TaleWorlds.MountAndBlade hands family_type to the native AI as
+	  AiSpeciesIndex, and no value but 1 has been tested in battle.
+
+	  material_type must be Chainmail, Cloth, Leather or Plate. The abandoned
+	  August entry used "Wood", which threw ArgumentException at load.
+	-->
+	<Item
+		id="war_elephant_howdah"
+		name="{=we_howdah_01}War Elephant Howdah{@Plural}war elephant howdahs{\@}"
+		mesh="er_elephant_howdah_1a"
+		culture="Culture.aserai"
+		subtype="body_armor"
+		weight="70"
+		difficulty="0"
+		value="4200"
+		appearance="1.0"
+		is_merchandise="true"
+		Type="HorseHarness">
+		<ItemComponent>
+			<Armor
+				body_armor="26"
+				mane_cover_type="none"
+				maneuver_bonus="-4"
+				speed_bonus="-2"
+				charge_bonus="6"
+				family_type="1"
+				material_type="Leather" />
+		</ItemComponent>
+	</Item>
+
+	<!--
+	  The elephant's LAMELLAR ARMOUR (war_elephant_lamellar_armour) used to sit here.
+	  It moved to items/elephant_armor.xml on 2026-09-22, so the Eagle Rising edition
+	  can leave it out by not copying that one file; this folder is registered whole,
+	  so nothing else changed. Vanilla loads both files exactly as before.
+	-->
+
+	<!--
+	  CREWED HOWDAHS, 2026-09-12, WORKING: tested in battle, the crew stay aboard
+	  and throw and shoot (ELEPHANT_HANDOFF.md, "Howdah crews"). The same mesh and the same armour as
+	  war_elephant_howdah; the crew is not in the item at all. In a battle,
+	  src/WarElephants/ElephantCrewBehavior.cs reads which of these ids a ridden
+	  elephant wears and puts its two soldiers in the tower; troops, weapons and
+	  where they stand are in the Crews table there. Renaming an id here means
+	  renaming it there.
+
+	    war_elephant_howdah_javelins   2 x four stacks of javelins
+	    war_elephant_howdah_archers    2 x bow, two quivers of arrows, sword
+	    war_elephant_howdah_pike       1 x pike, 1 x four stacks of javelins
+	-->
+	<Item
+		id="war_elephant_howdah_javelins"
+		name="{=we_howdah_02}War Elephant Howdah with Javelineers{@Plural}war elephant howdahs with javelineers{\@}"
+		mesh="er_elephant_howdah_1a"
+		culture="Culture.aserai"
+		subtype="body_armor"
+		weight="70"
+		difficulty="0"
+		value="7200"
+		appearance="1.0"
+		is_merchandise="true"
+		Type="HorseHarness">
+		<ItemComponent>
+			<Armor
+				body_armor="26"
+				mane_cover_type="none"
+				maneuver_bonus="-4"
+				speed_bonus="-2"
+				charge_bonus="6"
+				family_type="1"
+				material_type="Leather" />
+		</ItemComponent>
+	</Item>
+
+	<Item
+		id="war_elephant_howdah_archers"
+		name="{=we_howdah_03}War Elephant Howdah with Archers{@Plural}war elephant howdahs with archers{\@}"
+		mesh="er_elephant_howdah_1a"
+		culture="Culture.aserai"
+		subtype="body_armor"
+		weight="70"
+		difficulty="0"
+		value="7800"
+		appearance="1.0"
+		is_merchandise="true"
+		Type="HorseHarness">
+		<ItemComponent>
+			<Armor
+				body_armor="26"
+				mane_cover_type="none"
+				maneuver_bonus="-4"
+				speed_bonus="-2"
+				charge_bonus="6"
+				family_type="1"
+				material_type="Leather" />
+		</ItemComponent>
+	</Item>
+
+	<!--
+	  Added 2026-09-12 as the worked example of ADDING a crewed howdah: this Item
+	  (a copy of the others, new id and name) plus one Howdah block in
+	  howdah_crews.xml, and nothing else. Its crew: one archer, one javelineer.
+	-->
+	<Item
+		id="war_elephant_howdah_mixed"
+		name="{=we_howdah_05}War Elephant Howdah with Archer and Javelineer{@Plural}war elephant howdahs with archer and javelineer{\@}"
+		mesh="er_elephant_howdah_1a"
+		culture="Culture.aserai"
+		subtype="body_armor"
+		weight="70"
+		difficulty="0"
+		value="7600"
+		appearance="1.0"
+		is_merchandise="true"
+		Type="HorseHarness">
+		<ItemComponent>
+			<Armor
+				body_armor="26"
+				mane_cover_type="none"
+				maneuver_bonus="-4"
+				speed_bonus="-2"
+				charge_bonus="6"
+				family_type="1"
+				material_type="Leather" />
+		</ItemComponent>
+	</Item>
+
+	<Item
+		id="war_elephant_howdah_pike"
+		name="{=we_howdah_04}War Elephant Howdah with Pike and Javelin{@Plural}war elephant howdahs with pike and javelin{\@}"
+		mesh="er_elephant_howdah_1a"
+		culture="Culture.aserai"
+		subtype="body_armor"
+		weight="70"
+		difficulty="0"
+		value="7400"
+		appearance="1.0"
+		is_merchandise="true"
+		Type="HorseHarness">
+		<ItemComponent>
+			<Armor
+				body_armor="26"
+				mane_cover_type="none"
+				maneuver_bonus="-4"
+				speed_bonus="-2"
+				charge_bonus="6"
+				family_type="1"
+				material_type="Leather" />
+		</ItemComponent>
+	</Item>
+
+</Items>

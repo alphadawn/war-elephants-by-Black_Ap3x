@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Custom elephant Monster for the GLB-derived 60-bone `elephant_skeleton`.
+
+  This is NOT derived from the horse any more. `base_monster="horse"` was removed
+  deliberately: it silently supplied every bone-name attribute below, and all of
+  those names (horsepelvis, horse_head, horselfemur ...) belong to horse_skeleton
+  and do not exist on this rig. Every attribute is therefore declared explicitly.
+
+  Bone names come from the 60-bone rig in
+  art/elephant_glb/war_elephant_60bone_clean60_animset_2026-09-01.blend
+
+  Heights are measured in Blender from true ground contact - the lowest sole
+  vertex of the animated Clean60_Idle stand, which rests exactly on z=0. Do not
+  re-derive them from the bind pose: this model's bind pose sits 1.207 m below
+  the animated stand, and using it inflates every figure by that amount.
+
+      pelvis  RigPelvis_03      2.410
+      chest   RigChest_025      2.637
+      eye     RigLEye1_053      2.590
+      seat    RigSpine2_023     2.637
+      ear top RigLEarTop1_050   3.334
+
+  Size is tuned through the Horse item's body_length, never by bone scaling.
+  CanAttack is intentionally absent - mountable creatures can use custom attacks
+  without it, and enabling it opens a separate native attack-AI path.
+
+  ==========================================================================
+  DONE 2026-09-11: the terrain decals are on the FOOT bones.
+
+      terrain_decal_bone_0="RigLBLegFoot_094"
+      terrain_decal_bone_1="RigRFLegFoot_093"
+
+  Switched only after the 60-bone mesh was imported and the compiled
+  elephant_skeleton.001 was read back with all four foot bones present, because
+  naming a bone the imported skeleton does not have faults natively. If the mesh
+  is ever rolled back to the old 61-bone skeleton, these must go back to
+  RigLBLegAnkle_06 / RigRFLegAnkle_091 first.
+
+  Why: the rig had no bone below the ankle, and the ankle sits 0.588 above
+  the sole, so these decals were previously the lowest bone available and
+  were 59cm in the air. Native pairs rear-left with front-right
+  (horselrearhoof / horserfronthoof); this mirrors that.
+
+  Also stale in this file and worth fixing while the rig is being rebuilt:
+    - the height list above (pelvis 2.410, chest 2.637, seat RigSpine2_023)
+      predates the current rig; the live attributes say 3.008 / 3.193 / RigSeat
+    - the body_capsule below derives 2.30 from a chest height of 2.637. The
+      chest is now 3.193, so by its own 0.88 rule it should be about 2.81.
+  ==========================================================================
+-->
+<Monsters>
+	<!--
+	  sound_and_collision_info_class="bovine" (vanilla's cow class), 2026-09-13,
+	  CONFIRMED IN GAME ("this is perfect"): its footstep events (bovine_walk / bovine_run) are missing from
+	  the game's banks ("Could not find the event index" on every start), so its
+	  steps should be silent with the dust kept, leaving only the user's own
+	  footstep recordings (played from C#).
+	  Before: "horse" played hooves; "camel" padded steps the user found annoying.
+	  Our own class war_elephant crashed the game natively the moment the player
+	  moved in a battle, TWICE: first with only collision_infos.xml, then also
+	  declared in physics_materials.xml and given voice_definitions.xml. Its three
+	  files are parked as *.disabled. A class is shared by every animal using it,
+	  so a vanilla class's sound cannot be turned down for the elephant alone.
+	  If bovine crashes or misbehaves, go back to "camel", which is known to work.
+	  See ELEPHANT_HANDOFF.md, "Footsteps".
+	-->
+	<Monster
+		id="war_elephant"
+		action_set="as_elephant"
+		monster_usage="elephant"
+		weight="2800"
+		hit_points="900"
+		absorbed_damage_ratio="0.55"
+		num_paces="6"
+		jump_acceleration="6.5"
+		jump_speed_limit="3.5"
+		relative_speed_limit_for_charge="3.4"
+		family_type="1"
+		sound_and_collision_info_class="bovine"
+		standing_chest_height="3.193"
+		standing_pelvis_height="3.008"
+		standing_eye_height="3.091"
+		rider_eye_height_adder="2.80"
+		rider_camera_height_adder="1.60"
+		rider_body_capsule_height_adder="0.00"
+		rider_body_capsule_forward_adder="0.20"
+		eye_offset_wrt_head="0.13, -0.15, 0.0"
+
+		pelvis_bone="_rootJoint"
+		head_look_direction_bone="RigHead_039"
+		thorax_look_direction_bone="RigChest_025"
+		neck_root_bone="RigNeck1_037"
+		body_rotation_reference_bone="RigChest_025"
+		rider_sit_bone="RigSpine2_023"
+		left_upper_arm_bone="RigLFLeg2_01"
+		right_upper_arm_bone="RigRFLeg2_090"
+		fall_blow_damage_bone="RigLFLeg2_01"
+
+		terrain_decal_bone_0="RigLBLegFoot_094"
+		terrain_decal_bone_1="RigRFLegFoot_093"
+
+		ragdoll_bone_to_check_for_corpses_0="RigPelvis_03"
+		ragdoll_bone_to_check_for_corpses_1="RigSpine2_023"
+		ragdoll_bone_to_check_for_corpses_2="RigSpine3_024"
+		ragdoll_bone_to_check_for_corpses_3="RigNeck1_037"
+		ragdoll_bone_to_check_for_corpses_4="RigHead_039"
+		ragdoll_bone_to_check_for_corpses_5="RigLFLeg1_00"
+		ragdoll_bone_to_check_for_corpses_6="RigLFLeg2_01"
+		ragdoll_bone_to_check_for_corpses_7="RigRFLeg1_089"
+		ragdoll_bone_to_check_for_corpses_8="RigRFLeg2_090"
+		ragdoll_bone_to_check_for_corpses_9="RigLBLeg1_04"
+		ragdoll_bone_to_check_for_corpses_10="RigRBLeg1_013"
+
+		ragdoll_fall_sound_bone_0="RigPelvis_03"
+		ragdoll_fall_sound_bone_1="RigSpine2_023"
+		ragdoll_fall_sound_bone_2="RigNeck1_037"
+		ragdoll_fall_sound_bone_3="RigHead_039"
+
+		front_bone_to_detect_ground_slope_index="2"
+		back_bone_to_detect_ground_slope_index="4"
+		bones_to_modify_on_sloping_ground_0="RigNeck1_037"
+		bones_to_modify_on_sloping_ground_1="RigLFLeg1_00"
+		bones_to_modify_on_sloping_ground_2="RigRFLeg1_089"
+		bones_to_modify_on_sloping_ground_3="RigLBLeg1_04"
+		bones_to_modify_on_sloping_ground_4="RigRBLeg1_013"
+
+		rein_handle_bone="RigChest_025"
+		rein_collision_1_bone="RigNeck1_037"
+		rein_collision_2_bone="RigNeck2_038"
+		rein_handle_left_local_pos="0.25,-0.3,0.15"
+		rein_handle_right_local_pos="0.25,-0.3,-0.15">
+
+		<!--
+		  rein_skeleton / rein_collision_body were removed during bisection on
+		  2026-09-02 and are now RESTORED. Removing them did not stop the crash,
+		  and both native horse and native camel define them, so an absent rein
+		  resource is itself a candidate for a null dereference when the engine
+		  builds a mounted agent.
+
+		  They are horse-shaped, not elephant-shaped, so reins will look wrong on
+		  a trunk. Cosmetic only - revisit after the mount works.
+		-->
+
+		<!--
+		  THE COLLISION CAPSULE HAS TO BE WHERE THE PEOPLE ARE. 2026-09-11.
+
+		  It was a horizontal capsule at z 2.81, radius 0.90, so it spanned
+		  1.91 to 3.71 m off the ground. A man's body capsule (native human:
+		  radius 0.37, z 0.8 to 1.55) spans 0.43 to 1.92 m. The two overlapped by
+		  about a centimetre, so infantry walked straight UNDER the elephant's
+		  collision and through the animal. The user found it on the first test.
+
+		  The 2.81 was never a collision value. It came from scaling the horse
+		  (capsule z 1.15 against a 1.30 chest, "0.88 of chest height") and was
+		  raised on 2026-09-04 purely as an EXPERIMENT, to see whether the engine
+		  seats the rider on the mount's capsule. It does not: the handoff records
+		  body_capsule z as measured inert for the rider. The experiment was just
+		  never put back.
+
+		  A horse's belly is below a man's chest, so the horse ratio happens to
+		  work for a horse. An elephant's back is at 4 m; what matters for
+		  collision is the band people and horses occupy, so the capsule is placed
+		  in that band:
+
+		      z 1.55, radius 1.00          spans 0.55 to 2.55 m
+		      native human capsule         0.43 to 1.92 m   overlaps
+		      native horse capsule         0.75 to 1.55 m   overlaps
+
+		  Length and width, in the engine frame (+Y forward, which is the
+		  compiled skeleton's own: head at y +1.73, rear feet at -2.19): pos1 at
+		  +1.45 and pos2 at -1.35 with radius 1.00 cover y -2.35 to +2.45, the
+		  rump to just past the chest, and x -1.00 to +1.00, the animal's girth.
+		  The trunk and tusks are left out on purpose; a capsule over them would
+		  hold people off the swipe and the charge in ElephantCombatBehavior.
+
+		  Mounting still works from the side: Agent.MaxMountInteractionDistance is
+		  1.75 m, and a man can now stand 1.00 + 0.37 = 1.37 m from the centreline.
+
+		  THIS CAPSULE ALSO SETS THE RIDER'S CAMERA HEIGHT. Read out of the game's
+		  own code (MissionScreen.UpdateCamera and MissionMainAgentController.
+		  LookTick, TaleWorlds.MountAndBlade.View.dll), the mounted camera sits at
+
+		      (rider_camera_height_adder + body_capsule pos1.z + radius)
+		          x the mount's scale  +  the rider's crouch_eye_height (human 1.10)
+
+		  i.e. the game assumes the rider sits on TOP of the capsule. For a horse
+		  that is -0.10 + 1.15 + 0.40 + 1.10 = 2.55 m, a horseman's eye. Lowering
+		  this capsule from 2.81 to 1.55 on 2026-09-11 therefore dropped the camera
+		  1.16 m, to -0.10 + 2.55 + 1.10 = 3.55 m, a metre below the rider's eyes
+		  (pelvis about 4.1 m on RigSeat, eyes about 4.8 m), and the user found it
+		  "as if riding a horse". rider_camera_height_adder is now 1.60, putting the
+		  camera at 1.60 + 2.55 + 1.10 = 5.25 m, just above his head. If the
+		  capsule is ever moved again, move the adder by the opposite amount.
+		  (rider_eye_height_adder is NOT the camera: the game reads it only when
+		  filling spawn data.)
+		-->
+		<Capsules>
+			<body_capsule
+				radius="1.00"
+				pos1="0, 1.45, 1.55"
+				pos2="0, -1.35, 1.55" />
+		</Capsules>
+
+		<Flags
+			Mountable="true"
+			CanRear="true"
+			RunsAwayWhenHit="false"
+			CanCharge="true"
+			CanWander="true" />
+	</Monster>
+</Monsters>
+

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  War elephant sounds, 2026-09-13.
+
+  The files are in ../ModuleSounds: mono 48 kHz Vorbis made with ffmpeg from the
+  user's stereo recordings in the repo's sounds/ folder (eelphant_hit.ogg,
+  elephant_attack.ogg, elephant_death.ogg). A sound placed in the world wants
+  one channel.
+
+  They play only from C# (ElephantCombatBehavior.Sounds.cs). A module sound
+  cannot go on an animation clip: a clip's sound code must be an event:/ path
+  (ELEPHANT_HANDOFF.md, "New engine facts established 2026-09-05").
+
+  is_2d="false": heard from where the elephant is. mission_voice_shout: an
+  animal's call, as vanilla's own creature voice uses, and not one of the
+  mission_ambient_3d categories the modding docs report fading with distance.
+  A sound with no valid category never plays. If positional playback turns out
+  silent, is_2d="true" is the fallback every installed sound mod uses.
+
+  Registered in project.mbproj as soln_module_sound, as Native and every
+  installed mod that ships sounds does.
+
+  Source: https://docs.bannerlordmodding.lt/modding/sound/
+-->
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+      type="module_sound">
+  <module_sounds>
+    <module_sound name="war_elephant_attack" is_2d="false" sound_category="mission_voice_shout"
+                  path="war_elephant_attack.ogg" min_pitch_multiplier="0.92" max_pitch_multiplier="1.08" />
+    <module_sound name="war_elephant_hit" is_2d="false" sound_category="mission_voice_shout"
+                  path="war_elephant_hit.ogg" min_pitch_multiplier="0.92" max_pitch_multiplier="1.08" />
+    <module_sound name="war_elephant_death" is_2d="false" sound_category="mission_voice_shout"
+                  path="war_elephant_death.ogg" min_pitch_multiplier="0.95" max_pitch_multiplier="1.05" />
+    <!--
+      Footsteps, 2026-09-13: loops of several steps (walk 5.64 s, run 3.51 s,
+      from sounds/elephant_walk.ogg and elephant_run.ogg), one per elephant,
+      restarted as they end. In the game's own mount footstep categories.
+      The horse hooves they replace came from make_walk_sound on the gait clips.
+    -->
+    <module_sound name="war_elephant_walk" is_2d="false" sound_category="mission_horse_walk"
+                  path="war_elephant_walk.ogg" min_pitch_multiplier="0.95" max_pitch_multiplier="1.05" />
+    <module_sound name="war_elephant_run" is_2d="false" sound_category="mission_horse_gallop"
+                  path="war_elephant_run.ogg" min_pitch_multiplier="0.95" max_pitch_multiplier="1.05" />
+    <!--
+      "War elephants!", 2026-09-13: shouted when the player selects the elephant
+      formation (formation 8), instead of the game's "Cavalry!". The user's five
+      recordings (sounds/war_elephants_*.mp3), trimmed at both ends, levelled to
+      the same loudness and limited like the others; male or female by the
+      speaker, one at random (ElephantFormationBehavior.cs, ElephantVoice).
+
+      EACH RECORDING TWICE (the user's design, 2026-09-13), same file:
+        war_elephant_order_*      3D, mission_voice_shout: from the speaker. The
+                                  player on the setup screen before a battle, and
+                                  anyone who is not the player, always.
+        war_elephant_order_*_2d   2D, ui: the player in battle.
+      Why: in battle, selecting a formation opens the order menu, whose slow
+      motion fades every mission sound category away (a 3D mission_voice_shout
+      faded; the game's own "Cavalry!" did not), while ui sounds are left alone.
+      But a ui sound was not heard on the setup screen, where the game's shouts
+      are. SoundEvent.PlaySound2D returns false for these sounds.
+    -->
+    <module_sound name="war_elephant_order_male1" is_2d="false" sound_category="mission_voice_shout"
+                  path="war_elephant_order_male1.ogg" />
+    <module_sound name="war_elephant_order_male2" is_2d="false" sound_category="mission_voice_shout"
+                  path="war_elephant_order_male2.ogg" />
+    <module_sound name="war_elephant_order_male3" is_2d="false" sound_category="mission_voice_shout"
+                  path="war_elephant_order_male3.ogg" />
+    <module_sound name="war_elephant_order_female1" is_2d="false" sound_category="mission_voice_shout"
+                  path="war_elephant_order_female1.ogg" />
+    <module_sound name="war_elephant_order_female2" is_2d="false" sound_category="mission_voice_shout"
+                  path="war_elephant_order_female2.ogg" />
+    <module_sound name="war_elephant_order_male1_2d" is_2d="true" sound_category="ui"
+                  path="war_elephant_order_male1.ogg" />
+    <module_sound name="war_elephant_order_male2_2d" is_2d="true" sound_category="ui"
+                  path="war_elephant_order_male2.ogg" />
+    <module_sound name="war_elephant_order_male3_2d" is_2d="true" sound_category="ui"
+                  path="war_elephant_order_male3.ogg" />
+    <module_sound name="war_elephant_order_female1_2d" is_2d="true" sound_category="ui"
+                  path="war_elephant_order_female1.ogg" />
+    <module_sound name="war_elephant_order_female2_2d" is_2d="true" sound_category="ui"
+                  path="war_elephant_order_female2.ogg" />
+  </module_sounds>
+</base>

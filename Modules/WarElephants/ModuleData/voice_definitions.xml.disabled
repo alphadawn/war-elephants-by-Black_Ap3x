@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The war elephant's voices, 2026-09-13: deliberately SILENT.
+
+  Voices are keyed by sound_and_collision_info_class: every animal class in
+  Native's voice_definitions.xml has a set (horse four, camel one, boar, dog,
+  goose, sheep and cow one each), and a mount is asked for Neigh, Idle, Pain,
+  Death and Collide. The war_elephant class needs a set of its own.
+
+  Every path here names a sound that does not exist. The game warns once at
+  start ("Could not find the event index for: ...") and plays nothing, exactly
+  as it already does for vanilla's boar, dog, goose, sheep and cow voices, all of
+  which point at missing sounds. So the elephant neither neighs like a horse nor
+  groans like a camel. Its hit and death sounds are the user's recordings, played
+  from C# (ElephantCombatBehavior.Sounds.cs); a voice path must be an event:/
+  path, so a module sound cannot go here.
+
+  Registered in project.mbproj as soln_voice_definitions, as Native registers
+  its own. Only this set is declared; the voice types are Native's.
+-->
+<voice_definitions>
+	<voice_definition
+		name="war_elephant_01"
+		sound_and_collision_info_class="war_elephant"
+		min_pitch_multiplier="0.95"
+		max_pitch_multiplier="1.05">
+		<voice
+			type="Neigh"
+			path="event:/voice/combat/war_elephant/neigh" />
+		<voice
+			type="Idle"
+			path="event:/voice/combat/war_elephant/idle" />
+		<voice
+			type="Pain"
+			path="event:/voice/combat/war_elephant/pain" />
+		<voice
+			type="Death"
+			path="event:/voice/combat/war_elephant/death" />
+		<voice
+			type="Collide"
+			path="event:/voice/combat/war_elephant/collide" />
+	</voice_definition>
+</voice_definitions>

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Elephant monster usage set, derived from
+  Alliance.Wargs/ModuleData/MonsterUsage/LOTR/lotr_monster_usage_warg.xml.
+
+  This replaces monster_usage="horse" on the Monster. The usage set is what
+  dispatches actions, so it must reference the act_elephant_* types for the
+  rider partial to ever be consulted.
+
+  ELEPHANT_RESEARCH.md is emphatic that a MISSING key here crashes while an
+  extra row is inert, so every table is taken wholesale from a working set
+  rather than trimmed.
+
+  Registered in project.mbproj as soln_monster_usage_sets.
+-->
+<monster_usage_sets xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+	type="monster_usage_set">
+	<!-- impact types:
+  0: light disturb
+  1: light slash
+  2: heavh slash / light crush
+  3: heavy crush
+  4: knock down
+  -->
+	<monster_usage_set id="elephant"
+						 rear_action="act_elephant_rear"
+						 rear_damaged_action="act_elephant_rear_damaged"
+						 dash_action="act_elephant_dash"
+						 kick_action="act_elephant_kick"
+						 fast_quick_stop_action="act_elephant_quick_stop_when_fast"
+						 quick_stop_action="act_elephant_quick_stop"
+						 hit_object_action="act_elephant_hit_object"
+						 hit_object_falling_action="act_elephant_hit_object_while_falling"
+						 jump_start_action="act_elephant_jump_start"
+						 gallop_acceleration_head_action="act_elephant_gallop_acceleration_head">
+
+		<monster_usage_upper_body_movements>
+			<monster_usage_upper_body_movement pace="0" direction="none" turn_direction="right" action="act_elephant_turn_right_head" />
+			<monster_usage_upper_body_movement pace="0" direction="none" turn_direction="left" action="act_elephant_turn_left_head" />
+			<monster_usage_upper_body_movement pace="2" direction="none" turn_direction="right" action="act_elephant_walk_turn_right_head" />
+			<monster_usage_upper_body_movement pace="2" direction="none" turn_direction="left" action="act_elephant_walk_turn_left_head" />
+			<monster_usage_upper_body_movement pace="3" direction="none" turn_direction="right" action="act_elephant_trot_turn_right_head" />
+			<monster_usage_upper_body_movement pace="3" direction="none" turn_direction="left" action="act_elephant_trot_turn_left_head" />
+			<monster_usage_upper_body_movement pace="4" direction="none" turn_direction="right" action="act_elephant_canter_turn_right_head" />
+			<monster_usage_upper_body_movement pace="4" direction="none" turn_direction="left" action="act_elephant_canter_turn_left_head" />
+			<monster_usage_upper_body_movement pace="5" direction="none" turn_direction="right" action="act_elephant_gallop_turn_right_head" />
+			<monster_usage_upper_body_movement pace="5" direction="none" turn_direction="left" action="act_elephant_gallop_turn_left_head" />
+			<monster_usage_upper_body_movement pace="1" direction="front" action="act_elephant_idle_1" />
+			<monster_usage_upper_body_movement pace="1" direction="none" action="act_elephant_stand_1" />
+			<!--
+			  pace=1 direction=back is in vanilla's horse set but NOT in the warg's,
+			  so the substitution dropped it. The elephant ran on monster_usage="horse"
+			  until now, so this key was always being answered. A MISSING usage key
+			  crashes (ELEPHANT_RESEARCH.md); an extra row is inert.
+			-->
+			<monster_usage_upper_body_movement pace="1" direction="back" action="act_elephant_riderless_idle_1" />
+		</monster_usage_upper_body_movements>
+		
+		<monster_usage_movements>
+			<monster_usage_movement is_left_foot="False" pace="1" direction="none" turn_direction="right" action="act_elephant_turn_right" />
+			<monster_usage_movement is_left_foot="False" pace="1" direction="none" turn_direction="left" action="act_elephant_turn_left" />
+			<monster_usage_movement is_left_foot="False" pace="0" direction="front" turn_direction="none" action="act_elephant_backward_walk" />
+			<monster_usage_movement is_left_foot="False" pace="0" direction="right" turn_direction="none" action="act_elephant_backward_walk_strafe_right" />
+			<monster_usage_movement is_left_foot="False" pace="0" direction="left" turn_direction="none" action="act_elephant_backward_walk_strafe_left" />
+			<monster_usage_movement is_left_foot="False" pace="0" direction="none" turn_direction="none" action="act_elephant_backward_walk_stand" />
+			<monster_usage_movement is_left_foot="False" pace="1" direction="right" turn_direction="none" action="act_elephant_strafe_right" />
+			<monster_usage_movement is_left_foot="False" pace="1" direction="left" turn_direction="none" action="act_elephant_strafe_left" />
+			<monster_usage_movement is_left_foot="False" pace="1" direction="none" turn_direction="none" action="act_elephant_stand_for_movement_data" />
+			<monster_usage_movement is_left_foot="False" pace="2" direction="front" turn_direction="none" action="act_elephant_forward_walk" />
+			<monster_usage_movement is_left_foot="False" pace="2" direction="right" turn_direction="none" action="act_elephant_forward_walk_strafe_right" />
+			<monster_usage_movement is_left_foot="False" pace="2" direction="left" turn_direction="none" action="act_elephant_forward_walk_strafe_left" />
+			<monster_usage_movement is_left_foot="False" pace="2" direction="none" turn_direction="none" action="act_elephant_forward_walk_stand" />
+			<monster_usage_movement is_left_foot="False" pace="3" direction="front" turn_direction="none" action="act_elephant_forward_trot" />
+			<monster_usage_movement is_left_foot="False" pace="3" direction="right" turn_direction="none" action="act_elephant_forward_trot_strafe_right" />
+			<monster_usage_movement is_left_foot="False" pace="3" direction="left" turn_direction="none" action="act_elephant_forward_trot_strafe_left" />
+			<monster_usage_movement is_left_foot="False" pace="3" direction="none" turn_direction="none" action="act_elephant_forward_trot_stand" />
+			<monster_usage_movement is_left_foot="False" pace="4" direction="front" turn_direction="none" action="act_elephant_forward_canter" />
+			<monster_usage_movement is_left_foot="False" pace="4" direction="right" turn_direction="none" action="act_elephant_forward_canter_strafe_right" />
+			<monster_usage_movement is_left_foot="False" pace="4" direction="left" turn_direction="none" action="act_elephant_forward_canter_strafe_left" />
+			<monster_usage_movement is_left_foot="False" pace="4" direction="none" turn_direction="none" action="act_elephant_forward_canter_stand" />
+			<monster_usage_movement is_left_foot="False" pace="5" direction="front" turn_direction="none" action="act_elephant_forward_gallop_right_foot" />
+			<monster_usage_movement is_left_foot="False" pace="5" direction="right" turn_direction="none" action="act_elephant_forward_gallop_right_foot_strafe_right" />
+			<monster_usage_movement is_left_foot="False" pace="5" direction="left" turn_direction="none" action="act_elephant_forward_gallop_right_foot_strafe_left" />
+			<monster_usage_movement is_left_foot="False" pace="5" direction="none" turn_direction="none" action="act_elephant_forward_gallop_right_foot_stand" />
+			<monster_usage_movement is_left_foot="True" pace="5" direction="front" turn_direction="none" action="act_elephant_forward_gallop_left_foot" />
+			<monster_usage_movement is_left_foot="True" pace="5" direction="right" turn_direction="none" action="act_elephant_forward_gallop_left_foot_strafe_right" />
+			<monster_usage_movement is_left_foot="True" pace="5" direction="left" turn_direction="none" action="act_elephant_forward_gallop_left_foot_strafe_left" />
+			<monster_usage_movement is_left_foot="True" pace="5" direction="none" turn_direction="none" action="act_elephant_forward_gallop_left_foot_stand" />
+		</monster_usage_movements>
+		
+		<monster_usage_movement_adders>
+			<monster_usage_movement_adder is_left_foot="False" pace="1" direction="none" turn_direction="right" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="1" direction="none" turn_direction="left" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="0" direction="front" turn_direction="none" action="act_run_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="0" direction="right" turn_direction="none" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="0" direction="left" turn_direction="none" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="0" direction="none" turn_direction="none" action="act_run_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="1" direction="right" turn_direction="none" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="1" direction="left" turn_direction="none" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="1" direction="none" turn_direction="none" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="2" direction="front" turn_direction="none" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="2" direction="right" turn_direction="none" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="2" direction="left" turn_direction="none" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="2" direction="none" turn_direction="none" action="act_horse_rider_walk_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="3" direction="front" turn_direction="none" action="act_horse_rider_trot_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="3" direction="right" turn_direction="none" action="act_horse_rider_trot_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="3" direction="left" turn_direction="none" action="act_horse_rider_trot_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="3" direction="none" turn_direction="none" action="act_horse_rider_trot_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="4" direction="front" turn_direction="none" action="act_horse_rider_canter_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="4" direction="right" turn_direction="none" action="act_horse_rider_canter_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="4" direction="left" turn_direction="none" action="act_horse_rider_canter_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="4" direction="none" turn_direction="none" action="act_horse_rider_canter_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="5" direction="front" turn_direction="none" action="act_horse_rider_gallop_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="5" direction="right" turn_direction="none" action="act_horse_rider_gallop_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="5" direction="left" turn_direction="none" action="act_horse_rider_gallop_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="False" pace="5" direction="none" turn_direction="none" action="act_horse_rider_gallop_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="True" pace="5" direction="front" turn_direction="none" action="act_horse_rider_gallop_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="True" pace="5" direction="right" turn_direction="none" action="act_horse_rider_gallop_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="True" pace="5" direction="left" turn_direction="none" action="act_horse_rider_gallop_forward_adder" />
+			<monster_usage_movement_adder is_left_foot="True" pace="5" direction="none" turn_direction="none" action="act_horse_rider_gallop_forward_adder" />
+		</monster_usage_movement_adders>
+
+		<monster_usage_jumps>
+			<monster_usage_jump jump_state="start" direction="front" action="act_elephant_jump_forward" />
+			<monster_usage_jump jump_state="loop" direction="front" action="act_elephant_jump_forward_loop" is_hard="False" />
+			<monster_usage_jump jump_state="loop" direction="front" action="act_elephant_jump_forward_loop" is_hard="True" />
+			<monster_usage_jump jump_state="end" direction="front" action="act_elephant_jump_forward_end" is_hard="False" />
+			<monster_usage_jump jump_state="end" direction="front" action="act_elephant_jump_forward_end_hard" is_hard="True" />
+			<monster_usage_jump jump_state="start" direction="none" action="act_elephant_jump_high" />
+			<monster_usage_jump jump_state="loop" direction="none" action="act_elephant_jump_high_loop" is_hard="False" />
+			<monster_usage_jump jump_state="loop" direction="none" action="act_elephant_jump_high_loop" is_hard="True" />
+			<monster_usage_jump jump_state="end" direction="none" action="act_elephant_jump_high_end" is_hard="False" />
+			<monster_usage_jump jump_state="end" direction="none" action="act_elephant_jump_high_end_hard" is_hard="True" />
+		</monster_usage_jumps>
+
+		<monster_usage_falls>
+			<monster_usage_fall is_heavy="True" is_left_stance="False" direction="front" body_part="none" death_type="roll" action="act_elephant_fall_roll" />
+			<monster_usage_fall is_heavy="False" is_left_stance="False" direction="right" body_part="none" death_type="roll" action="act_elephant_fall_slow_left" />
+			<monster_usage_fall is_heavy="False" is_left_stance="False" direction="left" body_part="none" death_type="roll" action="act_elephant_fall_slow_right" />
+			<monster_usage_fall is_heavy="False" is_left_stance="False" direction="front" body_part="none" death_type="roll" action="act_elephant_fall_roll" />
+			<monster_usage_fall is_heavy="False" is_left_stance="False" direction="back" body_part="none" death_type="roll" action="act_elephant_fall_roll" />
+			<monster_usage_fall is_heavy="False" is_left_stance="False" direction="right" body_part="none" death_type="other" action="act_elephant_fall_left" />
+			<monster_usage_fall is_heavy="False" is_left_stance="False" direction="left" body_part="none" death_type="other" action="act_elephant_fall_right" />
+			<monster_usage_fall is_heavy="False" is_left_stance="False" direction="front" body_part="none" death_type="other" action="act_elephant_fall_backwards" />
+			<monster_usage_fall is_heavy="False" is_left_stance="False" direction="back" body_part="none" death_type="other" action="act_elephant_fall_backwards" />
+		</monster_usage_falls>
+
+		<monster_usage_strikes>
+			<monster_usage_strike is_heavy="True" is_left_stance="False" direction="back" body_part="none" impact="1" action="act_elephant_strike_back" />
+			<monster_usage_strike is_heavy="False" is_left_stance="False" direction="back" body_part="none" impact="1" action="act_elephant_strike_back_while_moving" />
+			<monster_usage_strike is_heavy="True" is_left_stance="False" direction="front" body_part="none" impact="1" action="act_elephant_strike_front" />
+			<monster_usage_strike is_heavy="False" is_left_stance="False" direction="front" body_part="none" impact="1" action="act_elephant_strike_front_while_moving" />
+		</monster_usage_strikes>
+	</monster_usage_set>
+</monster_usage_sets>

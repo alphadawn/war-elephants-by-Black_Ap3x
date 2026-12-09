@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ELEPHANT KILLER - an elite rider on the armoured war elephant. 2026-09-15.
+
+  He rides war_elephant in the lamellar armour (war_elephant_lamellar_armour),
+  with the Aserai Vanguard Faris's weapons: lance, adarga, javelins, sword. Riding
+  170 is above the 120 the elephant demands.
+
+  TWO VARIANTS (2026-09-19). Each Elephant Killer spawns in one of the two
+  EquipmentRosters below, at random; same weapons, same armoured elephant:
+
+    1  the Vanguard Faris's armour: closed brass helmet, bronze scale shoulder
+       guards, full scale over chain, splint boots and mail mittens. (A golden
+       set from what Aserai lords wear was tried on 2026-09-15; its gauntlets and
+       boots are imperial and the whole looked mixed across cultures, so the
+       user had it put back.)
+    2  the Dendra panoply the user made (items/dendra_armor.xml): horned bronze
+       helmet, the Dendra cuirass, bronze greaves, and nothing else, as the
+       user asked. There is no Dendra glove or cape; the cuirass's own
+       arm_armor covers the arms.
+
+  Both rosters MUST keep war_elephant in the Horse slot: the elephant formation
+  and the campaign costs read the troop's FIRST roster to decide whether he rides
+  an elephant (character.Equipment), so a second roster on a horse would be
+  misfiled.
+
+  RECRUITING (2026-09-15): the Aserai Veteran Faris upgrades to him
+  (spnpccharacters_elephant.xslt), which uses up a War Elephant from the party's
+  inventory (upgrade_requires).
+
+  The Eagle Rising edition replaces this file with
+  variants/ER_war-elephants/ModuleData/elephant_killer.xml: the same troop and id,
+  in Eagle Rising gear. Change the gear there too.
+-->
+<NPCCharacters>
+
+	<NPCCharacter
+		id="we_elephant_killer"
+		default_group="Cavalry"
+		level="31"
+		name="{=we_killer_01}Elephant Killer"
+		occupation="Soldier"
+		culture="Culture.aserai"
+		upgrade_requires="ItemCategory.war_elephant">
+		<face>
+			<face_key_template value="BodyProperty.fighter_aserai_noble" />
+		</face>
+		<skills>
+			<skill id="Athletics" value="90" />
+			<skill id="Riding" value="170" />
+			<skill id="OneHanded" value="170" />
+			<skill id="Polearm" value="200" />
+			<skill id="Throwing" value="140" />
+		</skills>
+		<Equipments>
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.aserai_lance_1_t5" />
+				<equipment slot="Item1" id="Item.ornate_adarga" />
+				<equipment slot="Item2" id="Item.eastern_javelin_3_t4" />
+				<equipment slot="Item3" id="Item.aserai_sword_4_t4" />
+				<equipment slot="Head" id="Item.brass_aserai_helmet_b_closed" />
+				<equipment slot="Cape" id="Item.aserai_scale_shoulder_b" />
+				<equipment slot="Body" id="Item.aserai_full_scale_armor_on_chain" />
+				<equipment slot="Leg" id="Item.plated_strip_boots" />
+				<equipment slot="Gloves" id="Item.mail_mitten_f" />
+				<equipment slot="Horse" id="Item.war_elephant" />
+				<equipment slot="HorseHarness" id="Item.war_elephant_lamellar_armour" />
+			</EquipmentRoster>
+			<!-- variant 2 (2026-09-19): the Dendra panoply, and only that -->
+			<EquipmentRoster>
+				<equipment slot="Item0" id="Item.aserai_lance_1_t5" />
+				<equipment slot="Item1" id="Item.ornate_adarga" />
+				<equipment slot="Item2" id="Item.eastern_javelin_3_t4" />
+				<equipment slot="Item3" id="Item.aserai_sword_4_t4" />
+				<equipment slot="Head" id="Item.dendra_armor_helmet" />
+				<equipment slot="Body" id="Item.dendra_armor_cuirass" />
+				<equipment slot="Leg" id="Item.dendra_armor_greaves" />
+				<equipment slot="Horse" id="Item.war_elephant" />
+				<equipment slot="HorseHarness" id="Item.war_elephant_lamellar_armour" />
+			</EquipmentRoster>
+		</Equipments>
+	</NPCCharacter>
+
+</NPCCharacters>

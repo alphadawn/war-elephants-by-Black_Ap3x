@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  as_elephant - regenerated 2026-09-02 after reading
+  https://docs.bannerlordmodding.lt/guides/custom_creature_animation/
+
+  RULE: in a movement_system="quadrupedal" action set, every clip that a GAIT
+  action resolves to must carry the quad_movement clip usage AND step points.
+  Missing them builds a null gait structure and access-violates at +0x10 in
+  every mount context (inventory, tableau, campaign map) on the first tick.
+  Attack / hit / death clips must NOT carry quad_movement.
+
+  Therefore gait actions here resolve ONLY to clips tagged in the Modding Kit:
+      war_elephant_walk      <- quad_movement + step points + cyclic
+      war_elephant_charge    <- quad_movement + step points + cyclic
+      war_elephant_stand_for_movement_data <- quad_movement, loop 0 (2026-09-13)
+      war_elephant_turn_left / _right      <- quad_movement + step points (2026-09-13)
+  tools/check_clip_flags.py keeps the same list.
+
+  as_elephant_map must stay base_set with no actions of its own - the campaign
+  map resolves it via GetActionSet(ActionSetCode + "_map").
+-->
+<action_sets>
+  <!--
+    RIDER BINDING, 2026-09-05.
+
+    Six Monster fields were tried to move the rider off the elephant's centre
+    and none of them did anything. The rider's position is baked into the
+    rider overlay clip that as_human_warrior binds for the action the mount is
+    playing, and vanilla binds act_horse_* to rider_horse_* clips authored for
+    a horse's back.
+
+    Overriding those vanilla rows here REPLACES vanilla's set instead of
+    merging into it, which unbinds every human in the game (tested, crashed at
+    0x4b3992). Alliance.Wargs' partial has 75 rows and every one is a custom
+    act_warg_*; it overrides no vanilla type at all. Adding types merges,
+    overriding them does not.
+
+    So the elephant carries its own act_elephant_* types (action_types.xml),
+    its own monster usage set dispatches them (monster_usage_sets.xml), and
+    the partial below binds them to our rider clips. Fall rows reuse vanilla's
+    rider_fall_* clips, which is what the warg does too.
+  -->
+
+  <!--
+  TEST REDIRECT, 2026-09-11. TEMPORARY. UNDO BEFORE RELEASE.
+
+  These five clips exist as clip definitions but their skeleton animations were
+  deleted in the Kit and have not been re-imported onto the 60-bone skeleton, so
+  the inspector shows "Assigned skeleton animation not found" and the game would
+  be asked to play clips that cannot load. Until they are imported, their rows
+  point at clips that do have animation data:
+
+      war_elephant_look_left    22 head-turn rows  ->  war_elephant_walk
+      war_elephant_look_right                       ->  war_elephant_walk
+        (2026-09-13: 20 of those rows now play the walk- and charge-turn
+        clips; only the two gallop_acceleration_head rows remain on walk)
+      war_elephant_idle_alert    6 idle rows        ->  war_elephant_idle
+      war_elephant_kneel_down    1 row              ->  war_elephant_idle
+      war_elephant_kneel_up      1 row              ->  war_elephant_idle
+
+  The head rows go to walk because the look clips carry synch_with_movement, so
+  they were phase-locked to the gait anyway, and walk carries quad_movement WITH
+  step points, so it cannot trip the +0x10 gait crash. Idle rows go to idle.
+
+  TO UNDO: import the five FBXs, re-point their clips (look_left / look_right
+  with Source 1 = 0, Source 2 = 0), then restore this file from
+  action_sets.xml.pre_test_redirect.bak or from git.
+  -->
+  <action_set id="as_elephant" skeleton="elephant_skeleton.001" movement_system="quadrupedal">
+    <!--
+      STANDING, 2026-09-13. Standing still is pace 1 with no direction, which
+      dispatches stand_for_movement_data; on war_elephant_walk the elephant
+      walked in place. war_elephant_stand_for_movement_data is vanilla's
+      horse_stand_for_movement_data settings (quad_movement, loop displacement
+      0, pace limits -0.4 to 0.4, step points unset, no flags) on the idle's
+      skeleton animation.
+    -->
+    <action type="act_horse_stand_for_movement_data" animation="war_elephant_stand_for_movement_data" />
+    <action type="act_horse_stand_1" animation="war_elephant_idle" alternative_group="horse_stand_alternative_group" />
+    <action type="act_horse_stand_2" animation="war_elephant_idle" alternative_group="horse_stand_alternative_group" />
+    <action type="act_horse_stand_3" animation="war_elephant_idle" alternative_group="horse_stand_alternative_group" />
+    <action type="act_horse_stand_4" animation="war_elephant_idle" alternative_group="horse_stand_alternative_group" />
+    <action type="act_horse_riderless_idle_1" animation="war_elephant_idle" alternative_group="riderless_idle_alternative_group" />
+    <action type="act_horse_riderless_idle_2" animation="war_elephant_idle" alternative_group="riderless_idle_alternative_group" />
+    <action type="act_horse_riderless_idle_3" animation="war_elephant_idle" alternative_group="riderless_idle_alternative_group" />
+    <action type="act_horse_riderless_idle_4" animation="war_elephant_idle" alternative_group="riderless_idle_alternative_group" />
+    <action type="act_horse_idle_1" animation="war_elephant_idle" alternative_group="idle_horse" />
+    <action type="act_horse_idle_2" animation="war_elephant_idle" alternative_group="idle_horse" />
+    <action type="act_horse_idle_3" animation="war_elephant_idle" alternative_group="idle_horse" />
+    <action type="act_horse_idle_4" animation="war_elephant_idle" alternative_group="idle_horse" />
+    <action type="act_hero_mount_idle_horse" animation="war_elephant_idle" />
+    <action type="act_horse_forward_walk_stand" animation="war_elephant_walk" />
+    <action type="act_horse_forward_walk" animation="war_elephant_walk" />
+    <action type="act_horse_forward_walk_strafe_right" animation="war_elephant_walk" />
+    <action type="act_horse_forward_walk_strafe_left" animation="war_elephant_walk" />
+    <!--
+      TROT PLAYS THE CHARGE CLIP, 2026-09-13. Ridden with W held the elephant
+      tops out at its MountSpeed, about 7.4 m/s, and a full-speed charge looked
+      like a fast walk. The real cause is each gait clip's quad_movement speed
+      range, set in the Kit: walk 0.1 to 1.9 m/s, charge 8 to 14.1, nothing in
+      between, so the game plays walk sped up. These rows alone only started
+      the charge clip for one cycle. They stay so trot agrees with the charge
+      clip once its range is widened (ELEPHANT_HANDOFF.md, "The gait gap").
+      Still only the two gait clips.
+    -->
+    <action type="act_horse_forward_trot_stand" animation="war_elephant_charge" />
+    <action type="act_horse_forward_trot" animation="war_elephant_charge" />
+    <action type="act_horse_forward_trot_strafe_right" animation="war_elephant_charge" />
+    <action type="act_horse_forward_trot_strafe_left" animation="war_elephant_charge" />
+    <action type="act_horse_forward_canter_stand" animation="war_elephant_charge" />
+    <action type="act_horse_forward_canter" animation="war_elephant_charge" />
+    <action type="act_horse_forward_canter_strafe_right" animation="war_elephant_charge" />
+    <action type="act_horse_forward_canter_strafe_left" animation="war_elephant_charge" />
+    <action type="act_horse_forward_gallop_right_foot_stand" animation="war_elephant_charge" />
+    <action type="act_horse_forward_gallop_right_foot" animation="war_elephant_charge" />
+    <action type="act_horse_forward_gallop_right_foot_strafe_right" animation="war_elephant_charge" />
+    <action type="act_horse_forward_gallop_right_foot_strafe_left" animation="war_elephant_charge" />
+    <action type="act_horse_forward_gallop_left_foot_stand" animation="war_elephant_charge" />
+    <action type="act_horse_forward_gallop_left_foot" animation="war_elephant_charge" />
+    <action type="act_horse_forward_gallop_left_foot_strafe_right" animation="war_elephant_charge" />
+    <action type="act_horse_forward_gallop_left_foot_strafe_left" animation="war_elephant_charge" />
+    <action type="act_horse_backward_walk_stand" animation="war_elephant_walk" />
+    <action type="act_horse_backward_walk" animation="war_elephant_walk" />
+    <action type="act_horse_backward_walk_strafe_right" animation="war_elephant_walk" />
+    <action type="act_horse_backward_walk_strafe_left" animation="war_elephant_walk" />
+    <action type="act_horse_rear" animation="war_elephant_attack_stomp" />
+    <action type="act_horse_rear_damaged" animation="war_elephant_attack_stomp" />
+    <action type="act_horse_kick" animation="war_elephant_attack_tusk_sweep" />
+    <action type="act_horse_jump_start" animation="war_elephant_walk" />
+    <action type="act_horse_dash" animation="war_elephant_charge" />
+    <action type="act_horse_quick_stop" animation="war_elephant_walk" />
+    <action type="act_horse_quick_stop_when_fast" animation="war_elephant_walk" />
+    <action type="act_horse_hit_object" animation="war_elephant_hit" />
+    <action type="act_horse_hit_object_while_falling" animation="war_elephant_death" />
+    <action type="act_horse_jump_high" animation="war_elephant_walk" />
+    <action type="act_horse_jump_high_loop" animation="war_elephant_walk" />
+    <action type="act_horse_jump_high_end" animation="war_elephant_walk" />
+    <action type="act_horse_jump_high_end_hard" animation="war_elephant_walk" />
+    <action type="act_horse_jump_forward" animation="war_elephant_walk" />
+    <action type="act_horse_jump_forward_loop" animation="war_elephant_walk" />
+    <action type="act_horse_jump_forward_end" animation="war_elephant_walk" />
+    <action type="act_horse_jump_forward_end_hard" animation="war_elephant_walk" />
+    <!--
+      TURNING ON THE SPOT, 2026-09-13. Pace 1 with a turn direction dispatches
+      *_turn_left / *_turn_right, which played the walk clip. They now play the
+      in-place pivots, built for this: quad_movement (loop 1.5, pace limits
+      0 / 0, as vanilla horse_turn_left) WITH step points 0.03 / 0.13 / 0.28 /
+      0.46, so they satisfy the gait rule at the top of this file.
+    -->
+    <action type="act_horse_turn_right" animation="war_elephant_turn_right" />
+    <action type="act_horse_turn_left" animation="war_elephant_turn_left" />
+    <action type="act_horse_strafe_right" animation="war_elephant_walk" />
+    <action type="act_horse_strafe_left" animation="war_elephant_walk" />
+    <!--
+      TURNING WHILE MOVING, 2026-09-13. The engine yaws a moving mount itself
+      and plays these *_turn_*_head actions on the upper-body layer on top of
+      the gait. Vanilla's clips for them (horse_walk_turn_left_head,
+      horse_gallop_rfoot_turn_left_head, read in the Kit) carry NO clip usage,
+      step points unset, flags client_prediction + synch_with_movement + cyclic,
+      blend in 0.6 (walk) / 0.45 (gallop), out 0. Ours are set the same way.
+      A clip here WITH quad_movement and unset step points was the 2026-09-02
+      crash (look_right), so these must never get quad_movement.
+      Walk (and pace 0, backing up) plays the walk turn; trot, canter and gallop
+      play the charge turn, as their bodies play the charge clip.
+    -->
+    <action type="act_horse_turn_right_head" animation="war_elephant_walk_turn_right" />
+    <action type="act_horse_turn_left_head" animation="war_elephant_walk_turn_left" />
+    <action type="act_horse_walk_turn_right_head" animation="war_elephant_walk_turn_right" />
+    <action type="act_horse_walk_turn_left_head" animation="war_elephant_walk_turn_left" />
+    <action type="act_horse_trot_turn_right_head" animation="war_elephant_charge_turn_right" />
+    <action type="act_horse_trot_turn_left_head" animation="war_elephant_charge_turn_left" />
+    <action type="act_horse_canter_turn_right_head" animation="war_elephant_charge_turn_right" />
+    <action type="act_horse_canter_turn_left_head" animation="war_elephant_charge_turn_left" />
+    <action type="act_horse_gallop_turn_right_head" animation="war_elephant_charge_turn_right" />
+    <action type="act_horse_gallop_turn_left_head" animation="war_elephant_charge_turn_left" />
+    <action type="act_horse_gallop_acceleration_head" animation="war_elephant_walk" />
+    <action type="act_horse_strike_back" animation="war_elephant_hit" />
+    <action type="act_horse_strike_front" animation="war_elephant_hit" />
+    <action type="act_mount_strike_back_while_moving" animation="war_elephant_hit" />
+    <action type="act_mount_strike_front_while_moving" animation="war_elephant_hit" />
+    <action type="act_horse_fall_right" animation="war_elephant_death" />
+    <action type="act_horse_fall_left" animation="war_elephant_death" />
+    <action type="act_horse_fall_right_continue" animation="war_elephant_death" />
+    <action type="act_horse_fall_left_continue" animation="war_elephant_death" />
+    <action type="act_horse_fall_roll" animation="war_elephant_death" />
+    <action type="act_horse_fall_roll_continue" animation="war_elephant_death" />
+    <action type="act_horse_fall_backwards" animation="war_elephant_death" />
+    <action type="act_horse_fall_slow_right" animation="war_elephant_death" />
+    <action type="act_horse_fall_slow_right_continue" animation="war_elephant_death" />
+    <action type="act_horse_fall_slow_left" animation="war_elephant_death" />
+    <action type="act_horse_fall_slow_left_continue" animation="war_elephant_death" />
+    <action type="act_horse_conversation_start" animation="war_elephant_idle" />
+    <action type="act_inventory_idle_start" animation="war_elephant_idle" />
+    <action type="act_inventory_idle" animation="war_elephant_idle" />
+    <action type="act_horse_story_background_1" animation="war_elephant_idle" />
+    <action type="act_horse_story_background_2" animation="war_elephant_idle" />
+    <action type="act_horse_story_background_3" animation="war_elephant_idle" />
+    <action type="act_horse_story_background_4" animation="war_elephant_idle" />
+    <action type="act_horse_story_background_5" animation="war_elephant_idle" />
+    <action type="act_horse_story_background_6" animation="war_elephant_idle" />
+    <action type="act_pose_troop_cavalry_lance" animation="war_elephant_idle" />
+    <action type="act_aserai_mp_beduin_mount_idle" animation="war_elephant_idle" />
+    <action type="act_aserai_mp_mamluke_mount_idle" animation="war_elephant_idle" />
+    <action type="act_battania_mp_mounted_warrior_mount_idle" animation="war_elephant_idle" />
+    <action type="act_battania_mp_mounted_warrior_mount_idle_perks" animation="war_elephant_idle" />
+    <action type="act_vlandia_mp_vanguard_mount_idle" animation="war_elephant_idle" />
+    <action type="act_vlandia_mp_vanguard_mount_idle_smallshieldperk" animation="war_elephant_idle" />
+    <action type="act_vlandia_mp_knight_mount_idle" animation="war_elephant_idle" />
+    <action type="act_empire_mp_courser_mount_idle" animation="war_elephant_idle" />
+    <action type="act_empire_mp_courser_mount_smallshieldperk_idle" animation="war_elephant_idle" />
+    <action type="act_empire_mp_cataphract_mount_idle" animation="war_elephant_idle" />
+    <action type="act_khuzait_mp_lancer_mount_idle" animation="war_elephant_idle" />
+    <action type="act_khuzait_mp_lancer_mount_idle_shieldperk" animation="war_elephant_idle" />
+    <action type="act_khuzait_mp_nomad_mount_idle" animation="war_elephant_idle" />
+    <action type="act_khuzait_mp_nomad_mount_idle_maceperk" animation="war_elephant_idle" />
+    <action type="act_khuzait_mp_mounted_archer_mount_idle" animation="war_elephant_idle" />
+    <action type="act_sturgia_mp_raider_mount_idle" animation="war_elephant_idle" />
+    <action type="act_sturgia_mp_raider_mount_shieldperk_idle" animation="war_elephant_idle" />
+    <action type="act_sturgia_mp_druzhina_mount_idle" animation="war_elephant_idle" />
+    <action type="act_sturgia_mp_druzhina_idle_largeshieldperk" animation="war_elephant_idle" />
+    <action type="act_main_story_horse_stand_1" animation="war_elephant_idle" />
+    <action type="act_main_story_horse_stand_2" animation="war_elephant_idle" />
+    <action type="act_cutscene_declare_dragon_banner_pose_15" animation="war_elephant_idle" />
+    <action type="act_character_creation_horse" animation="war_elephant_idle" />
+    <action type="act_childhood_famous_escape" animation="war_elephant_idle" />
+
+    <!-- custom types, dispatched by monster_usage="elephant" -->
+    <action type="act_elephant_attack_stand" animation="war_elephant_attack_stomp" />
+    <!--
+      RUNNING ATTACK, 2026-09-13. ElephantCombatBehavior plays this action when a
+      rider presses Space while moving (instead of the jump), and AI riders when
+      an enemy is in reach. war_elephant_attack_run is the charge's legs with the
+      tusk sweep's head and neck (tools/elephant_attack_run.py); unlike the tusk
+      sweep it has no lock_movement, so the elephant keeps running.
+    -->
+    <action type="act_elephant_attack_running" animation="war_elephant_attack_run" />
+    <action type="act_elephant_stand_for_movement_data" animation="war_elephant_stand_for_movement_data" />
+    <action type="act_elephant_riderless_idle_1" animation="war_elephant_idle" alternative_group="elephant_riderless_idle_alternative_group" />
+    <action type="act_elephant_kneel_down" animation="war_elephant_idle" />
+    <action type="act_elephant_kneel_up" animation="war_elephant_idle" />
+    <action type="act_elephant_stand_1" animation="war_elephant_idle" alternative_group="elephant_stand_alternative_group" />
+    <action type="act_elephant_stand_2" animation="war_elephant_idle" alternative_group="elephant_stand_alternative_group" />
+    <action type="act_elephant_idle_1" animation="war_elephant_idle" alternative_group="idle_elephant" />
+    <action type="act_elephant_idle_2" animation="war_elephant_idle" alternative_group="idle_elephant" />
+    <action type="act_elephant_rear" animation="war_elephant_attack_stomp" />
+    <action type="act_elephant_rear_damaged" animation="war_elephant_attack_stomp" />
+    <action type="act_elephant_kick" animation="war_elephant_attack_tusk_sweep" />
+    <action type="act_elephant_rider_walk_forward_adder" animation="war_elephant_walk" />
+    <action type="act_elephant_hit_object" animation="war_elephant_hit" />
+    <action type="act_elephant_hit_object_while_falling" animation="war_elephant_death" />
+    <action type="act_elephant_gallop_acceleration_head" animation="war_elephant_walk" />
+    <action type="act_elephant_forward_walk_stand" animation="war_elephant_walk" />
+    <action type="act_elephant_forward_walk" animation="war_elephant_walk" />
+    <action type="act_elephant_forward_walk_strafe_right" animation="war_elephant_walk" />
+    <action type="act_elephant_forward_walk_strafe_left" animation="war_elephant_walk" />
+    <!-- trot plays the charge clip: see the act_horse_forward_trot rows above -->
+    <action type="act_elephant_forward_trot_stand" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_trot" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_trot_strafe_right" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_trot_strafe_left" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_canter_stand" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_canter" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_canter_strafe_right" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_canter_strafe_left" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_gallop_left_foot_stand" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_gallop_left_foot" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_gallop_left_foot_strafe_right" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_gallop_left_foot_strafe_left" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_gallop_right_foot_stand" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_gallop_right_foot" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_gallop_right_foot_strafe_right" animation="war_elephant_charge" />
+    <action type="act_elephant_forward_gallop_right_foot_strafe_left" animation="war_elephant_charge" />
+    <!-- turning on the spot: see the act_horse_turn_right rows above -->
+    <action type="act_elephant_turn_right" animation="war_elephant_turn_right" />
+    <action type="act_elephant_turn_left" animation="war_elephant_turn_left" />
+    <action type="act_elephant_backward_walk_stand" animation="war_elephant_walk" />
+    <action type="act_elephant_backward_walk" animation="war_elephant_walk" />
+    <action type="act_elephant_backward_walk_strafe_right" animation="war_elephant_walk" />
+    <action type="act_elephant_backward_walk_strafe_left" animation="war_elephant_walk" />
+    <action type="act_elephant_strike_back" animation="war_elephant_hit" />
+    <action type="act_elephant_strike_front" animation="war_elephant_hit" />
+    <action type="act_elephant_strike_back_while_moving" animation="war_elephant_hit" />
+    <action type="act_elephant_strike_front_while_moving" animation="war_elephant_hit" />
+    <action type="act_elephant_strafe_right" animation="war_elephant_walk" />
+    <action type="act_elephant_strafe_left" animation="war_elephant_walk" />
+    <!-- turning while moving: see the act_horse_turn_right_head rows above -->
+    <action type="act_elephant_turn_right_head" animation="war_elephant_walk_turn_right" />
+    <action type="act_elephant_walk_turn_right_head" animation="war_elephant_walk_turn_right" />
+    <action type="act_elephant_trot_turn_right_head" animation="war_elephant_charge_turn_right" />
+    <action type="act_elephant_canter_turn_right_head" animation="war_elephant_charge_turn_right" />
+    <action type="act_elephant_gallop_turn_right_head" animation="war_elephant_charge_turn_right" />
+    <action type="act_elephant_turn_left_head" animation="war_elephant_walk_turn_left" />
+    <action type="act_elephant_walk_turn_left_head" animation="war_elephant_walk_turn_left" />
+    <action type="act_elephant_trot_turn_left_head" animation="war_elephant_charge_turn_left" />
+    <action type="act_elephant_canter_turn_left_head" animation="war_elephant_charge_turn_left" />
+    <action type="act_elephant_gallop_turn_left_head" animation="war_elephant_charge_turn_left" />
+    <action type="act_elephant_quick_stop" animation="war_elephant_walk" />
+    <action type="act_elephant_quick_stop_when_fast" animation="war_elephant_walk" />
+    <action type="act_elephant_jump_start" animation="war_elephant_walk" />
+    <action type="act_elephant_dash" animation="war_elephant_charge" />
+    <action type="act_elephant_jump_forward" animation="war_elephant_walk" />
+    <action type="act_elephant_jump_forward_loop" animation="war_elephant_walk" />
+    <action type="act_elephant_jump_forward_end" animation="war_elephant_walk" />
+    <action type="act_elephant_jump_forward_end_hard" animation="war_elephant_walk" />
+    <action type="act_elephant_jump_high" animation="war_elephant_walk" />
+    <action type="act_elephant_jump_high_loop" animation="war_elephant_walk" />
+    <action type="act_elephant_jump_high_end" animation="war_elephant_walk" />
+    <action type="act_elephant_jump_high_end_hard" animation="war_elephant_walk" />
+    <action type="act_elephant_fall_right" animation="war_elephant_death" />
+    <action type="act_elephant_fall_left" animation="war_elephant_death" />
+    <action type="act_elephant_fall_right_continue" animation="war_elephant_death" />
+    <action type="act_elephant_fall_left_continue" animation="war_elephant_death" />
+    <action type="act_elephant_fall_roll" animation="war_elephant_death" />
+    <action type="act_elephant_fall_roll_continue" animation="war_elephant_death" />
+    <action type="act_elephant_fall_backwards" animation="war_elephant_death" />
+    <action type="act_elephant_fall_backwards_continue" animation="war_elephant_death" />
+    <action type="act_elephant_fall_slow_right" animation="war_elephant_death" />
+    <action type="act_elephant_fall_slow_right_continue" animation="war_elephant_death" />
+    <action type="act_elephant_fall_slow_left" animation="war_elephant_death" />
+    <action type="act_elephant_fall_slow_left_continue" animation="war_elephant_death" />
+
+    <!--
+      STAGGERS, 2026-10-25. THIS WAS THE BATTLE FREEZE.
+
+      When a pike or spear thrust lands, the engine plays a stagger on whatever
+      it hit. It asks that creature's own action set for the stagger by name,
+      act_stagger_(direction)_(tier). as_elephant had no stagger rows at all, so
+      Tutsi's log from a frozen battle filled up with
+
+          as_elephant does not contain act_stagger_backward_3
+
+      and the elephant locked up for good. The heavy stagger is a chain:
+      act_stagger_(direction)_3, then _3_continue. With the first link missing
+      the chain never advances and the elephant never leaves the stagger state.
+      No crash and no exception, just a frozen battle.
+
+      Horses have no stagger rows either, but a 200 hit point horse stabbed that
+      hard is already dead. Ours has 900 hit points and takes only 55% of each
+      blow (absorbed_damage_ratio), so it survives and is asked again and again.
+
+      All 32 of the engine's stagger actions are bound below, to
+      war_elephant_hit: the flinch clip, already used by act_elephant_strike_
+      front and _back. It plays once and ends, so every link of the chain
+      finishes. Do NOT point these at war_elephant_idle, which is cyclic: it
+      never ends, so it would freeze the elephant just the same.
+
+      alternative_group values are copied from vanilla's as_human_warrior.
+    -->
+    <action type="act_stagger_forward" animation="war_elephant_hit" />
+    <action type="act_stagger_backward" animation="war_elephant_hit" />
+    <action type="act_stagger_right" animation="war_elephant_hit" />
+    <action type="act_stagger_left" animation="war_elephant_hit" />
+    <action type="act_stagger_forward_2" animation="war_elephant_hit" alternative_group="stagger_forward_lvl2_alt" />
+    <action type="act_stagger_forward_2_2" animation="war_elephant_hit" alternative_group="stagger_forward_lvl2_alt" />
+    <action type="act_stagger_forward_2_3" animation="war_elephant_hit" alternative_group="stagger_forward_lvl2_alt" />
+    <action type="act_stagger_backward_2" animation="war_elephant_hit" alternative_group="stagger_backward_lvl2_alt" />
+    <action type="act_stagger_backward_2_2" animation="war_elephant_hit" alternative_group="stagger_backward_lvl2_alt" />
+    <action type="act_stagger_backward_2_3" animation="war_elephant_hit" alternative_group="stagger_backward_lvl2_alt" />
+    <action type="act_stagger_right_2" animation="war_elephant_hit" alternative_group="stagger_right_lvl2_alt" />
+    <action type="act_stagger_right_2_2" animation="war_elephant_hit" alternative_group="stagger_right_lvl2_alt" />
+    <action type="act_stagger_right_2_3" animation="war_elephant_hit" alternative_group="stagger_right_lvl2_alt" />
+    <action type="act_stagger_left_2" animation="war_elephant_hit" alternative_group="stagger_left_lvl2_alt" />
+    <action type="act_stagger_left_2_2" animation="war_elephant_hit" alternative_group="stagger_left_lvl2_alt" />
+    <action type="act_stagger_left_2_3" animation="war_elephant_hit" alternative_group="stagger_left_lvl2_alt" />
+    <action type="act_stagger_forward_3" animation="war_elephant_hit" />
+    <action type="act_stagger_forward_3_continue_stand" animation="war_elephant_hit" alternative_group="stagger_stand_forward_alt" />
+    <action type="act_stagger_forward_3_continue_stand_2" animation="war_elephant_hit" alternative_group="stagger_stand_forward_alt" />
+    <action type="act_stagger_forward_3_continue" animation="war_elephant_hit" />
+    <action type="act_stagger_backward_3" animation="war_elephant_hit" />
+    <action type="act_stagger_backward_3_continue_stand" animation="war_elephant_hit" alternative_group="stagger_stand_backward_alt" />
+    <action type="act_stagger_backward_3_continue_stand_2" animation="war_elephant_hit" alternative_group="stagger_stand_backward_alt" />
+    <action type="act_stagger_backward_3_continue" animation="war_elephant_hit" />
+    <action type="act_stagger_right_3" animation="war_elephant_hit" />
+    <action type="act_stagger_right_3_continue_stand" animation="war_elephant_hit" alternative_group="stagger_stand_right_alt" />
+    <action type="act_stagger_right_3_continue_stand_2" animation="war_elephant_hit" alternative_group="stagger_stand_right_alt" />
+    <action type="act_stagger_right_3_continue" animation="war_elephant_hit" />
+    <action type="act_stagger_left_3" animation="war_elephant_hit" />
+    <action type="act_stagger_left_3_continue_stand" animation="war_elephant_hit" alternative_group="stagger_stand_left_alt" />
+    <action type="act_stagger_left_3_continue_stand_2" animation="war_elephant_hit" alternative_group="stagger_stand_left_alt" />
+    <action type="act_stagger_left_3_continue" animation="war_elephant_hit" />
+  </action_set>
+
+  <!--
+    Vanilla binds these four in as_horse_map AND again in as_camel_map, so every
+    rideable mount answers them. They are the party icon's mount attack actions,
+    resolved in MobilePartyVisual.AddCharacterToPartyIcon, and ours answered none
+    of them. The clips must be elephant skeleton clips, so vanilla's
+    map_horse_attack_* cannot be reused; none of these carry quad_movement, which
+    they must not.
+  -->
+  <action_set id="as_elephant_map" base_set="as_elephant">
+    <action type="act_map_mount_attack_1h" animation="war_elephant_attack_tusk_sweep" />
+    <action type="act_map_mount_attack_swing" animation="war_elephant_attack_tusk_sweep" />
+    <action type="act_map_mount_attack_spear" animation="war_elephant_attack_tusk_sweep" />
+    <action type="act_map_mount_attack_unarmed" animation="war_elephant_attack_stomp" />
+  </action_set>
+</action_sets>

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Custom act_elephant_* action types.
+
+  WHY THESE EXIST. A mounted rider's pose AND position come from a rider
+  overlay clip bound in as_human_warrior, not from Monster data. Six Monster
+  fields were tried and none moved the rider. Vanilla binds act_horse_* to
+  rider_horse_* clips authored for a horse, and that offset is baked into the
+  animation where no XML field can reach it.
+
+  Overriding vanilla's act_horse_* rows in as_human_warrior does NOT work: it
+  replaces vanilla's set instead of merging, unbinding every human in the game
+  (tested 2026-09-05, crashed at 0x4b3992). Alliance.Wargs' partial has 75 rows
+  and every one is a custom act_warg_* - it never overrides a vanilla type.
+  Adding new types merges; overriding existing ones does not.
+
+  So the elephant needs its own action types, and this file is derived from
+  Alliance.Wargs/ModuleData/Animations/action_types_warg.xml by substitution.
+  The warg is a ridden custom-skeleton quadruped, the same shape of problem.
+
+  Registered in project.mbproj as soln_action_types.
+-->
+<action_types>
+	<!-- Elephant -->
+	<action name="act_elephant_attack_stand" type="actt_mount_strike" />
+	<!--
+	  2026-09-13: untyped, like act_elephant_rear and act_elephant_kick, which work.
+	  The warg's file typed its attacks actt_mount_strike, which is the engine's
+	  ActionCodeType.MountStrike: the last of the Strike codes (StrikeBegin 48 to
+	  StrikeEnd 52), the being-hit reactions. Played from C# on a running elephant
+	  with that type, it never took hold.
+	-->
+	<action name="act_elephant_attack_running" />
+	
+	<action name="act_elephant_stand_for_movement_data"/>
+	<action name="act_elephant_stand_1"/>
+	<action name="act_elephant_stand_2"/>
+	<action name="act_elephant_idle_1" type="actt_idle" />
+	<!--
+	  Not in the warg's file. Vanilla's horse usage set answers a
+	  pace=1 direction=back upper-body key with act_horse_riderless_idle_1,
+	  and the elephant ran on that set until now, so the key must stay
+	  answered. Typed actt_idle to match vanilla.
+	-->
+	<action name="act_elephant_riderless_idle_1" type="actt_idle" />
+	<!--
+	  Kneel, driven from C# on a key press, not by the monster usage set.
+	  Bannerlord has no mounting-time action slot for a mount: monster_usage_mountings
+	  lives only in the HUMAN usage set and the mount plays nothing while it is
+	  being mounted. So the kneel is triggered explicitly instead.
+	  Untyped, matching how vanilla declares act_main_story_conspirator_kneel_down_1.
+	-->
+	<action name="act_elephant_kneel_down" />
+	<action name="act_elephant_kneel_up" />
+	<action name="act_elephant_idle_2" type="actt_idle" />
+	<action name="act_elephant_rear"/>
+	<action name="act_elephant_rear_damaged"/>
+	<action name="act_elephant_kick"/>
+
+	<action name="act_elephant_rider_walk_forward_adder" />
+	
+	<action name="act_elephant_hit_object" type="actt_hit_object" />
+	<action name="act_elephant_hit_object_while_falling" type="actt_hit_object" />
+	
+	<action name="act_elephant_gallop_acceleration_head"/>
+	<action name="act_elephant_forward_walk_stand" />
+	<action name="act_elephant_forward_walk" />
+	<action name="act_elephant_forward_walk_strafe_right" />
+	<action name="act_elephant_forward_walk_strafe_left" />
+	<action name="act_elephant_forward_trot_stand" />
+	<action name="act_elephant_forward_trot" />
+	<action name="act_elephant_forward_trot_strafe_right" />
+	<action name="act_elephant_forward_trot_strafe_left" />
+	<action name="act_elephant_forward_canter_stand" />
+	<action name="act_elephant_forward_canter" />
+	<action name="act_elephant_forward_canter_strafe_right" />
+	<action name="act_elephant_forward_canter_strafe_left" />
+	<action name="act_elephant_forward_gallop_left_foot_stand" />
+	<action name="act_elephant_forward_gallop_left_foot" />
+	<action name="act_elephant_forward_gallop_left_foot_strafe_right" />
+	<action name="act_elephant_forward_gallop_left_foot_strafe_left" />
+	<action name="act_elephant_forward_gallop_right_foot_stand" />
+	<action name="act_elephant_forward_gallop_right_foot" />
+	<action name="act_elephant_forward_gallop_right_foot_strafe_right" />
+	<action name="act_elephant_forward_gallop_right_foot_strafe_left" />
+	<action name="act_elephant_turn_right" />
+	<action name="act_elephant_turn_left" />
+	<action name="act_elephant_backward_walk_stand" />
+	<action name="act_elephant_backward_walk" />
+	<action name="act_elephant_backward_walk_strafe_right" />
+	<action name="act_elephant_backward_walk_strafe_left" />
+	<action name="act_elephant_strike_back" type="actt_mount_strike" />
+	<action name="act_elephant_strike_front" type="actt_mount_strike" />
+	<action name="act_elephant_strike_back_while_moving" />
+	<action name="act_elephant_strike_front_while_moving" />
+	
+
+	<action name="act_elephant_strafe_right" />
+	<action name="act_elephant_strafe_left" />
+
+	<action name="act_elephant_turn_right_head" />
+	<action name="act_elephant_walk_turn_right_head" />
+	<action name="act_elephant_trot_turn_right_head" />
+	<action name="act_elephant_canter_turn_right_head" />
+	<action name="act_elephant_gallop_turn_right_head" />
+
+	<action name="act_elephant_turn_left_head" />
+	<action name="act_elephant_walk_turn_left_head" />
+	<action name="act_elephant_trot_turn_left_head" />
+	<action name="act_elephant_canter_turn_left_head" />
+	<action name="act_elephant_gallop_turn_left_head" />
+
+	<action name="act_elephant_quick_stop" type="actt_mount_quick_stop" />
+	<action name="act_elephant_quick_stop_when_fast" type="actt_mount_quick_stop" />
+	<action name="act_elephant_jump_start" type="actt_dash" />
+	<action name="act_elephant_dash" type="actt_dash" />
+
+	<action name="act_elephant_jump_forward" type="actt_jump_start" />
+	<action name="act_elephant_jump_forward_loop" type="actt_jump" />
+	<action name="act_elephant_jump_forward_end" type="actt_jump_end" />
+	<action name="act_elephant_jump_forward_end_hard" type="actt_jump_end_hard" />
+	<action name="act_elephant_jump_high" type="actt_jump_start" />
+	<action name="act_elephant_jump_high_loop" type="actt_jump" />
+	<action name="act_elephant_jump_high_end" type="actt_jump_end" />
+	<action name="act_elephant_jump_high_end_hard" type="actt_jump_end_hard" />
+
+	<action name="act_elephant_fall_right" type="actt_fall" />
+	<action name="act_elephant_fall_left" type="actt_fall" />
+	<action name="act_elephant_fall_right_continue" type="actt_fall" />
+	<action name="act_elephant_fall_left_continue" type="actt_fall" />
+	<action name="act_elephant_fall_roll" type="actt_fall" />
+	<action name="act_elephant_fall_roll_continue" type="actt_fall" />
+	<action name="act_elephant_fall_backwards" type="actt_fall" />
+	<action name="act_elephant_fall_backwards_continue" type="actt_fall" />
+	<action name="act_elephant_fall_slow_right" type="actt_fall" />
+	<action name="act_elephant_fall_slow_right_continue" type="actt_fall" />
+	<action name="act_elephant_fall_slow_left" type="actt_fall" />
+	<action name="act_elephant_fall_slow_left_continue" type="actt_fall" />
+</action_types>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ENGINE-level resource registration. This file is read before the managed XML
+  tables declared in SubModule.xml, so anything the NATIVE side needs must be
+  registered here, not only there.
+
+  soln_action_sets  - what makes ModuleData/action_sets.xml contribute
+                      as_elephant / as_elephant_map at startup.
+
+  soln_monsters     - ADDED 2026-09-02. Previously monsters.xml was declared ONLY
+                      in SubModule.xml <Xmls>, i.e. only to the managed side. A
+                      working third-party elephant mod registers its monsters.xml
+                      here as well, and our crash is a null dereference in NATIVE
+                      code while building mount visuals:
+
+                          TaleWorlds_Native!...+0xeab7  comiss xmm6,[rax+10h]  rax = 0
+
+                      A Monster the managed side knows about but the native side
+                      does not is exactly that shape. monsters.xml stays declared
+                      in SubModule.xml too - the reference mod declares it in both
+                      places.
+
+  soln_action_types        - ADDED 2026-09-05, with soln_monster_usage_sets.
+  soln_monster_usage_sets    The rider sits inside the elephant because vanilla
+                             binds act_horse_* to rider_horse_* clips whose seat
+                             offset is baked in, and rebinding those rows in
+                             as_human_warrior replaces vanilla's set rather than
+                             merging (crashed at 0x4b3992). The elephant therefore
+                             gets its own act_elephant_* types plus a usage set to
+                             dispatch them, so the rider partial only ADDS types.
+
+                             ids and type= strings are copied verbatim from
+                             Alliance.Wargs, which ships this working. Its file
+                             order is mirrored too; the warg keeps its files in
+                             subfolders and ours sit at the module root, which the
+                             earlier isolation test showed is not significant.
+-->
+<base xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+      type="solution">
+  <file id="soln_action_sets" name="ModuleData/action_sets.xml" type="action_set" />
+  <file id="soln_action_types" name="ModuleData/action_types.xml" type="action_type" />
+  <file id="soln_monsters" name="ModuleData/monsters.xml" type="monster" />
+  <file id="soln_monster_usage_sets" name="ModuleData/monster_usage_sets.xml" type="monster_usage_set" />
+  <!--
+    soln_module_sound - ADDED 2026-09-13: the elephant's trumpet, hit and death
+    sounds (module_sounds.xml, files in ModuleSounds). Native registers its own
+    module_sounds.xml exactly this way, and so does every installed mod that
+    ships sounds (MasterStrikes, HomesteadsReloaded, FieldSiegeEngines).
+  -->
+  <file id="soln_module_sound" name="ModuleData/module_sounds.xml" type="module_sound" />
+  <!--
+    The elephant's own sound class, war_elephant (2026-09-13), registered three
+    files here: physics_materials.xml (declaring it), collision_infos.xml (its
+    footstep effects) and voice_definitions.xml (silent voices). The game still
+    crashed natively the moment the player moved in a battle, as it had with
+    collision_infos.xml alone. Unregistered; the three files are parked as
+    *.disabled. The Monster uses a vanilla class (bovine, confirmed in game; camel also works).
+  -->
+</base>

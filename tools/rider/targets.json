@@ -1,0 +1,101 @@
+{
+  "_note": "Where each joint should END UP, as an offset in metres in the engine rig's own space: forward +Y, rig-left -X, up +Z. Measured from the head of the bone being solved: knee and foot from the PELVIS, elbow from the SHOULDER, hand from the ELBOW. Solve at the rig's TRUE REST transform: solving in an already-yawed frame mirrors the whole pose front-to-back and puts the hands behind his back.",
+  "idle": {
+    "knee": [
+      0.52,
+      0.15,
+      -0.24
+    ],
+    "foot": [
+      0.54,
+      -0.17,
+      -0.5
+    ],
+    "elbow": [
+      0.15,
+      0.14,
+      -0.24
+    ],
+    "hand": [
+      0.02,
+      0.22,
+      -0.15
+    ],
+    "fixed": {
+      "bip01_spine_9": [
+        0,
+        0,
+        32
+      ],
+      "bip01_spine1_10": [
+        0,
+        0,
+        19
+      ],
+      "bip01_neck_12": [
+        0,
+        0,
+        19
+      ],
+      "bip01_l_clavicle_14": [
+        0,
+        0,
+        -8
+      ],
+      "bip01_r_clavicle_21": [
+        0,
+        0,
+        -8
+      ]
+    }
+  },
+  "walk": {
+    "knee": [
+      0.54,
+      0.13,
+      -0.23
+    ],
+    "foot": [
+      0.56,
+      -0.2,
+      -0.48
+    ],
+    "elbow": [
+      0.14,
+      0.18,
+      -0.22
+    ],
+    "hand": [
+      0.02,
+      0.24,
+      -0.13
+    ],
+    "fixed": {
+      "bip01_spine_9": [
+        0,
+        0,
+        40
+      ],
+      "bip01_spine1_10": [
+        0,
+        0,
+        23
+      ],
+      "bip01_neck_12": [
+        0,
+        0,
+        25
+      ],
+      "bip01_l_clavicle_14": [
+        0,
+        0,
+        -12
+      ],
+      "bip01_r_clavicle_21": [
+        0,
+        0,
+        -12
+      ]
+    }
+  }
+}

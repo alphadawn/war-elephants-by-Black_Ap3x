@@ -1,0 +1,13 @@
+# Python and Blender leftovers
+__pycache__/
+*.pyc
+*.blend1
+
+# written by the game and the Modding Kit
+Modules/WarElephants/bin/Win64_Shipping_Client/warelephants_patch.log
+*.rtemp
+
+# backups and release builds: keep them out of the repository
+*.bak
+*.backup
+*.zip

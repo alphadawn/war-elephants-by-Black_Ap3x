@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  THE DENDRA PANOPLY - Mycenaean bronze, c. 15th century BC.
+
+  Three pieces, baked and exported by tools/bake_armor.py into for_kit/<item>/
+  (mesh + _d/_n/_s textures). Each has ONE material, named like the item:
+
+    dendra_armor_helmet    round bronze helmet, bronze bull horns, red cloth lining
+    dendra_armor_cuirass   collar with the bull's head, double shoulder wings, bell,
+                        four bands (the last split at the sides), straps and
+                        buckles, red cloth bindings - and the linen tunic under it
+    dendra_armor_greaves   two-piece bronze greaves on cloth straps, with sandals
+
+  Conventions follow Eagle Rising's own er_items/er_items_hellenic_body.xml:
+  the [Hellenic] name prefix, subtype, is_merchandise, stealth_factor.
+
+  BEFORE YOU LAUNCH THE GAME, the three meshes and the three materials must be
+  imported and SAVED in the Modding Kit. An Item whose mesh is in no loaded
+  AssetPackage faults natively rather than failing gracefully. Check with:
+
+      python tools/check_kit_assets.py "<...>\Modules\<YourModule>" \
+          dendra_armor_cuirass=dendra_armor_cuirass \
+          dendra_armor_helmet=dendra_armor_helmet \
+          dendra_armor_greaves=dendra_armor_greaves
+
+  has_gender_variations is FALSE on all three, deliberately. There is one mesh
+  per piece; turning it on makes the engine look for er_*_converted and
+  er_*_converted_slim siblings that do not exist. Build those first if you want
+  it. See IMPORT_TO_MODDING_KIT.md, section 6.
+
+  covers_body / covers_legs are FALSE, matching Eagle Rising's own armour. The
+  cuirass has open armholes and an open hem, so hiding the body underneath would
+  show daylight through them rather than hide anything.
+-->
+<!--
+  IN THE WAR ELEPHANTS MODULE (2026-09-19). Made in armor_pieces-ER_mod
+  (tools/bake_armor.py); the meshes and textures are in Assets/human_armor/.
+
+  is_merchandise is FALSE on all three until they have been seen working in
+  game: until the Kit import is Saved, a shop that showed one would crash the
+  game (an item whose mesh is in no package faults natively). Get them with
+  campaign.add_item_to_player_party dendra_armor_helmet (and _cuirass, _greaves).
+  preflight 7c fails until all three meshes are imported with skinned materials.
+
+  CULTURE: Culture.empire here, because Culture.hellenic only exists with Eagle
+  Rising loaded. The Eagle Rising edition replaces this file with
+  variants/ER_war-elephants/ModuleData/items/dendra_armor.xml, which uses
+  Culture.hellenic.
+-->
+<Items>
+
+	<!--
+	  The helmet. A round bronze bowl lined with red cloth, with bronze bull's
+	  horns rising from the front.
+
+	  hair_cover_type="all" or hair grows through the bowl. beard_cover_type is
+	  "none": the face and chin are open.
+	-->
+	<Item
+		id="dendra_armor_helmet"
+		name="{=dendra_armor_helmet}[Hellenic]Horned Bronze Helmet"
+		mesh="dendra_armor_helmet"
+		subtype="head_armor"
+		culture="Culture.empire"
+		is_merchandise="false"
+		weight="2.4"
+		difficulty="0"
+		appearance="1"
+		value="3200"
+		Type="HeadArmor">
+		<ItemComponent>
+			<Armor
+				head_armor="28"
+				has_gender_variations="false"
+				hair_cover_type="all"
+				beard_cover_type="none"
+				modifier_group="plate"
+				material_type="Plate"
+				stealth_factor="2" />
+		</ItemComponent>
+	</Item>
+
+	<!--
+	  The cuirass. The real Dendra panoply weighs about 18 kg and is the heaviest
+	  body armour of the Bronze Age; 15.5 here keeps it the heaviest thing a
+	  Hellenic troop can wear without making it unusable. For comparison, Eagle
+	  Rising's medium linothorax is 7.6 kg at body_armor 40.
+
+	  It is a barrel of bronze sheet, so it protects far better than anything
+	  else of its date and costs mobility for it.
+	-->
+	<Item
+		id="dendra_armor_cuirass"
+		name="{=dendra_armor_cuirass}[Hellenic]Dendra Panoply"
+		mesh="dendra_armor_cuirass"
+		subtype="body_armor"
+		culture="Culture.empire"
+		is_merchandise="false"
+		weight="15.5"
+		difficulty="0"
+		appearance="1"
+		value="9400"
+		Type="BodyArmor">
+		<ItemComponent>
+			<Armor
+				body_armor="54"
+				leg_armor="26"
+				arm_armor="22"
+				has_gender_variations="false"
+				covers_body="false"
+				covers_legs="false"
+				modifier_group="plate"
+				material_type="Plate"
+				stealth_factor="0" />
+		</ItemComponent>
+	</Item>
+
+	<!--
+	  The greaves. A shin plate and a calf plate on each leg, bound by two cloth
+	  straps, worn with leather sandals (part of this mesh). covers_legs stays
+	  false: the knees and bare feet show, so the body's legs must still draw.
+	-->
+	<Item
+		id="dendra_armor_greaves"
+		name="{=dendra_armor_greaves}[Hellenic]Bronze Greaves"
+		mesh="dendra_armor_greaves"
+		subtype="leg_armor"
+		culture="Culture.empire"
+		is_merchandise="false"
+		weight="2.2"
+		difficulty="0"
+		appearance="1"
+		value="1500"
+		Type="LegArmor">
+		<ItemComponent>
+			<Armor
+				leg_armor="18"
+				covers_legs="false"
+				modifier_group="plate"
+				material_type="Plate"
+				stealth_factor="2" />
+		</ItemComponent>
+	</Item>
+
+</Items>
