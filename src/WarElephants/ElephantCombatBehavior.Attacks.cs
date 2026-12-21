@@ -113,7 +113,7 @@ namespace WarElephants
             }
             // ignorePriority, as the kneel key does, and a priority of its own so the gait
             // cannot take the channel back on the next tick
-            bool accepted = elephant.SetActionChannel(0, ref action, true, AttackPriority);
+            bool accepted = elephant.SetActionChannel(0, ref action, true);
             _attackChecks[elephant.Index] = new KeyValuePair<int, float>(action.Index, Mission.CurrentTime);
             if (_attackLogs++ < 150)
             {
