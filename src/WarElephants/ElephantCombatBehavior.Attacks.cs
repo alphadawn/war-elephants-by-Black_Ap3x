@@ -72,10 +72,15 @@ namespace WarElephants
                 }
                 return;
             }
+<<<<<<< HEAD
             // ignorePriority only, as the kneel key does. This used to pass
             // AnimFlags.amf_priority_fall_from_horse (0x51) as well, so that the gait and hit
             // reactions could not take the channel back; removed because it was reported to
             // cause a crash with RBM. If attacks get cut short, look for REPLACED in the log.
+=======
+            // ignorePriority, as the kneel key does, and a priority of its own so the gait
+            // cannot take the channel back on the next tick
+>>>>>>> 93d97d6ccccaad754d94d042d524b238610ee859
             bool accepted = elephant.SetActionChannel(0, ref action, true);
             _attackChecks[elephant.Index] = new KeyValuePair<int, float>(action.Index, Mission.CurrentTime);
             if (_attackLogs++ < 150)
