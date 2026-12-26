@@ -52,6 +52,43 @@
 	-->
 	<action name="act_elephant_kneel_down" />
 	<action name="act_elephant_kneel_up" />
+	<!-- held by C# between the two, until the elephant is told to stand (2026-12-25) -->
+	<action name="act_elephant_lying" />
+	<!-- head ram, trunk grab and throw: ElephantCombatBehavior.Specials.cs (2026-12-25) -->
+	<action name="act_elephant_head_ram" />
+	<action name="act_elephant_head_ram_walk" />
+	<action name="act_elephant_head_ram_run" />
+	<action name="act_elephant_trunk_throw" />
+	<action name="act_elephant_trunk_throw_walk" />
+	<action name="act_elephant_trunk_throw_run" />
+	<!-- the MAN the trunk throws, not the elephant: hanging by an ankle, then tumbling. Played from C# -->
+	<action name="act_elephant_victim_held" />
+	<action name="act_elephant_victim_held_walk" />
+	<action name="act_elephant_victim_held_run" />
+	<action name="act_elephant_victim_fly" />
+	<!-- the rider stabs his own elephant; the third stab and the crash: ElephantCombatBehavior.Stab.cs (2026-12-25) -->
+	<action name="act_elephant_stab_1" />
+	<action name="act_elephant_stab_1_walk" />
+	<action name="act_elephant_stab_1_run" />
+	<action name="act_elephant_stab_2" />
+	<action name="act_elephant_stab_2_walk" />
+	<action name="act_elephant_stab_2_run" />
+	<!-- between two stabs he pulls the dagger out of the wound; only walking the second differs from the first -->
+	<action name="act_elephant_grab_1" />
+	<action name="act_elephant_grab_1_walk" />
+	<action name="act_elephant_grab_1_run" />
+	<action name="act_elephant_grab_2" />
+	<action name="act_elephant_grab_2_walk" />
+	<action name="act_elephant_grab_2_run" />
+	<action name="act_elephant_crash" />
+	<action name="act_elephant_crash_walk" />
+	<action name="act_elephant_crash_run" />
+	<!-- it is made dead with this one, which goes on from where the crash clip lies -->
+	<action name="act_elephant_crash_dead" />
+	<!-- the MEN the crash throws: the rider, the first crewman, the second. Played from C# -->
+	<action name="act_elephant_thrown_1" />
+	<action name="act_elephant_thrown_2" />
+	<action name="act_elephant_thrown_3" />
 	<action name="act_elephant_idle_2" type="actt_idle" />
 	<action name="act_elephant_rear"/>
 	<action name="act_elephant_rear_damaged"/>

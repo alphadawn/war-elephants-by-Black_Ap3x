@@ -153,7 +153,7 @@
 
 	    war_elephant_howdah_javelins   2 x four stacks of javelins
 	    war_elephant_howdah_archers    2 x bow, two quivers of arrows, sword
-	    war_elephant_howdah_pike       1 x pike, 1 x four stacks of javelins
+	    war_elephant_howdah_pike       1 x four stacks of javelins, 1 x bow (a pike until 2026-12-25)
 	-->
 	<Item
 		id="war_elephant_howdah_javelins"
@@ -234,7 +234,7 @@
 
 	<Item
 		id="war_elephant_howdah_pike"
-		name="{=we_howdah_04}War Elephant Howdah with Pike and Javelin{@Plural}war elephant howdahs with pike and javelin{\@}"
+		name="{=we_howdah_06}War Elephant Howdah with Javelineer and Archer{@Plural}war elephant howdahs with javelineer and archer{\@}"
 		mesh="er_elephant_howdah_1a"
 		culture="Culture.aserai"
 		subtype="body_armor"

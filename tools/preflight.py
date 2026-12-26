@@ -245,6 +245,10 @@ for kind, folder in (('animations', os.path.join(EXPORT, 'animations')),
         tpac = os.path.join(ANIM, name + '_anm.tpac')
         if not os.path.exists(tpac):
             continue                       # not imported at all; not "stale"
+        # the motion itself is in _geo; _anm holds only the clip's settings, and an export
+        # that swaps the motion without the Kit leaves _anm alone (2026-12-25)
+        geo = os.path.join(ANIM, name + '_geo.tpac')
+        tpac = geo if os.path.exists(geo) else tpac
         if os.path.getmtime(os.path.join(folder, f)) > os.path.getmtime(tpac):
             stale.append(name)
 # Only a clip something can PLAY is worth blocking a launch over. Clips no action
@@ -955,6 +959,32 @@ try:
                 ', materials skinned' if MESH_MATERIALS.get(_mesh) else ''))
 except Exception as _e7c:
     bad('item mesh check could not run: %s' % _e7c)
+
+
+# --------------------------------------------------------------------------
+print('\n7c2. the wound and the blood on the skin (ElephantCombatBehavior.Gore.cs asks for them by name)')
+try:
+    import glob as _glob
+    _cs = os.path.join(MODULE, 'Assets', 'war_elephant')
+    if not _glob.glob(os.path.join(_cs, 'we_blood_*')):
+        ok('this edition has none')
+    else:
+        for _mesh, _mat in (('we_blood_head', 'we_blood'), ('we_blood_tusks', 'we_blood'), ('we_wound_1', 'we_wound'),
+                            ('we_wound_2', 'we_wound'), ('we_wound_3', 'we_wound')):
+            _g = os.path.join(_cs, _mesh + '_geo.tpac')
+            _m = os.path.join(_cs, _mat + '_mtl.tpac')
+            if not (os.path.isfile(_g) and os.path.isfile(_m)):
+                bad('%s or its material %s is not in Assets/war_elephant' % (_mesh, _mat))
+                continue
+            _gb, _mb = open(_g, 'rb').read(), open(_m, 'rb').read()
+            if _mb[0x34:0x44] not in _gb:
+                bad('%s does not use the material %s that is there' % (_mesh, _mat))
+            elif b'skinning' not in _mb or b'alpha_test' not in _mb:
+                bad('%s: skinning or alpha_test is off' % _mat)
+            else:
+                ok('%s with %s' % (_mesh, _mat))
+except Exception as _e7g:
+    bad('blood mesh check could not run: %s' % _e7g)
 
 
 # --------------------------------------------------------------------------

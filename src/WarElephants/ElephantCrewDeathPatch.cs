@@ -21,6 +21,10 @@ namespace WarElephants
     ///
     /// It runs for every agent death in the mission, so the test is one HashSet lookup
     /// (ElephantCrewBehavior.IsCrew) and nothing else; a non-crew death costs that and returns.
+    /// A second patch here gives the crew cover (2026-12-25): Mission.RegisterBlow is where every hit is
+    /// printed, dealt and reported, so a missile the tower's wood would have stopped is dropped there
+    /// whole. RBM has a prefix on the same method; ours runs first and then neither RBM nor the game sees it.
+    ///
     /// Applied with the mod's other early patches, from OnBeforeInitialModuleScreenSetAsRoot.
     /// </summary>
     public static class ElephantCrewDeathPatch
@@ -52,6 +56,41 @@ namespace WarElephants
             catch (Exception ex)
             {
                 Log.Write("crew death patch FAILED: " + ex);
+            }
+            try
+            {
+                MethodInfo blow = AccessTools.Method(typeof(Mission), "RegisterBlow");
+                if (blow == null)
+                {
+                    Log.Write("crew cover patch: Mission.RegisterBlow NOT FOUND (game update?) - no cover");
+                    return;
+                }
+                HarmonyMethod cover = new HarmonyMethod(
+                    AccessTools.Method(typeof(ElephantCrewDeathPatch), "RegisterBlowPrefix"));
+                cover.priority = Priority.First;
+                new Harmony(HarmonyId).Patch(blow, prefix: cover);
+                Log.Write("crew cover patch: applied to Mission.RegisterBlow");
+            }
+            catch (Exception ex)
+            {
+                Log.Write("crew cover patch FAILED: " + ex);
+            }
+        }
+
+        /// <returns>false to drop a missile that the howdah's wood stopped.</returns>
+        public static bool RegisterBlowPrefix(Agent attacker, Agent victim, ref AttackCollisionData collisionData)
+        {
+            try
+            {
+                return victim == null || !collisionData.IsMissile || !collisionData.IsColliderAgent
+                       || collisionData.AttackBlockedWithShield
+                       || !ElephantCrewBehavior.Covers(attacker, victim, collisionData.CollisionGlobalPosition,
+                                                       collisionData.MissileVelocity);
+            }
+            catch (Exception ex)
+            {
+                Log.Write("crew cover patch threw: " + ex.GetType().Name + ": " + ex.Message);
+                return true;
             }
         }
 

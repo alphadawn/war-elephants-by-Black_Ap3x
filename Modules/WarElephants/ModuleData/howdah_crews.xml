@@ -48,9 +48,11 @@
 		<Crewman troop="we_howdah_archer" />
 	</Howdah>
 
+	<!-- a pikeman until 2026-12-25: from 4 m up his pike reached nobody. The item
+	     keeps its id, so that savegames which own one still load. -->
 	<Howdah item="war_elephant_howdah_pike">
-		<Crewman troop="we_howdah_pikeman" />
 		<Crewman troop="we_howdah_javelineer" />
+		<Crewman troop="we_howdah_archer" />
 	</Howdah>
 
 	<!-- added 2026-09-12 as the worked example of a new crew: one of each -->

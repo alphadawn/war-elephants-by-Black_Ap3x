@@ -91,6 +91,10 @@ namespace WarElephants
                 {
                     return true;
                 }
+                if (ElephantCombatBehavior.IsDying(__instance))
+                {
+                    return false;                       // its rider has killed it: it is crashing
+                }
                 if (b.OwnerId != __instance.Index)
                 {
                     // someone else's blow: the pike counter counts it, and doubles a

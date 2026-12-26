@@ -42,7 +42,10 @@
   -->
 
   <!--
-  TEST REDIRECT, 2026-09-11. TEMPORARY. UNDO BEFORE RELEASE.
+  TEST REDIRECT, 2026-09-11. MOSTLY UNDONE 2026-12-25: the kneel clips and
+  the alert idle were repaired and are back on act_elephant_kneel_down/_up,
+  _stand_2 and _idle_2. Still redirected: the act_horse_* idle rows and the two
+  gallop_acceleration_head rows. The rest of this note is as it was written.
 
   These five clips exist as clip definitions but their skeleton animations were
   deleted in the Kit and have not been re-imported onto the 60-bone skeleton, so
@@ -123,9 +126,9 @@
     <action type="act_horse_backward_walk" animation="war_elephant_walk" />
     <action type="act_horse_backward_walk_strafe_right" animation="war_elephant_walk" />
     <action type="act_horse_backward_walk_strafe_left" animation="war_elephant_walk" />
-    <action type="act_horse_rear" animation="war_elephant_attack_stomp" />
-    <action type="act_horse_rear_damaged" animation="war_elephant_attack_stomp" />
-    <action type="act_horse_kick" animation="war_elephant_attack_tusk_sweep" />
+    <action type="act_horse_rear" animation="war_elephant_head_ram" />
+    <action type="act_horse_rear_damaged" animation="war_elephant_head_ram" />
+    <action type="act_horse_kick" animation="war_elephant_head_ram" />
     <action type="act_horse_jump_start" animation="war_elephant_walk" />
     <action type="act_horse_dash" animation="war_elephant_charge" />
     <action type="act_horse_quick_stop" animation="war_elephant_walk" />
@@ -225,26 +228,49 @@
     <action type="act_childhood_famous_escape" animation="war_elephant_idle" />
 
     <!-- custom types, dispatched by monster_usage="elephant" -->
-    <action type="act_elephant_attack_stand" animation="war_elephant_attack_stomp" />
+    <action type="act_elephant_attack_stand" animation="war_elephant_head_ram" />
     <!--
-      RUNNING ATTACK, 2026-09-13. ElephantCombatBehavior plays this action when a
-      rider presses Space while moving (instead of the jump), and AI riders when
-      an enemy is in reach. war_elephant_attack_run is the charge's legs with the
-      tusk sweep's head and neck (tools/elephant_attack_run.py); unlike the tusk
-      sweep it has no lock_movement, so the elephant keeps running.
+      TWO ATTACKS, 2026-12-25: Space is the head ram and Q the grab and throw, both
+      standing, walking or running (ElephantCombatBehavior.Moves.cs changes between the
+      three clips by speed). The rear, kick and old attack actions play the ram too, so
+      whatever starts one of them gets the same attack. war_elephant_attack_run is no
+      longer used; the stomp and tusk sweep only on the campaign map.
     -->
-    <action type="act_elephant_attack_running" animation="war_elephant_attack_run" />
+    <action type="act_elephant_attack_running" animation="war_elephant_head_ram_run" />
     <action type="act_elephant_stand_for_movement_data" animation="war_elephant_stand_for_movement_data" />
     <action type="act_elephant_riderless_idle_1" animation="war_elephant_idle" alternative_group="elephant_riderless_idle_alternative_group" />
-    <action type="act_elephant_kneel_down" animation="war_elephant_idle" />
-    <action type="act_elephant_kneel_up" animation="war_elephant_idle" />
+    <action type="act_elephant_kneel_down" animation="war_elephant_kneel_down" />
+    <action type="act_elephant_kneel_up" animation="war_elephant_kneel_up" />
+    <action type="act_elephant_lying" animation="war_elephant_lying" />
+    <action type="act_elephant_head_ram" animation="war_elephant_head_ram" />
+    <action type="act_elephant_head_ram_walk" animation="war_elephant_head_ram_walk" />
+    <action type="act_elephant_head_ram_run" animation="war_elephant_head_ram_run" />
+    <action type="act_elephant_trunk_throw" animation="war_elephant_trunk_throw" />
+    <action type="act_elephant_trunk_throw_walk" animation="war_elephant_trunk_throw_walk" />
+    <action type="act_elephant_trunk_throw_run" animation="war_elephant_trunk_throw_run" />
+    <action type="act_elephant_stab_1" animation="war_elephant_stab_1" />
+    <action type="act_elephant_stab_1_walk" animation="war_elephant_stab_1_walk" />
+    <action type="act_elephant_stab_1_run" animation="war_elephant_stab_1_run" />
+    <action type="act_elephant_stab_2" animation="war_elephant_stab_2" />
+    <action type="act_elephant_stab_2_walk" animation="war_elephant_stab_2_walk" />
+    <action type="act_elephant_stab_2_run" animation="war_elephant_stab_2_run" />
+    <action type="act_elephant_grab_1" animation="war_elephant_grab" />
+    <action type="act_elephant_grab_1_walk" animation="war_elephant_grab_walk" />
+    <action type="act_elephant_grab_1_run" animation="war_elephant_grab_run" />
+    <action type="act_elephant_grab_2" animation="war_elephant_grab" />
+    <action type="act_elephant_grab_2_walk" animation="war_elephant_grab_2_walk" />
+    <action type="act_elephant_grab_2_run" animation="war_elephant_grab_run" />
+    <action type="act_elephant_crash" animation="war_elephant_crash" />
+    <action type="act_elephant_crash_walk" animation="war_elephant_crash_walk" />
+    <action type="act_elephant_crash_run" animation="war_elephant_crash_run" />
+    <action type="act_elephant_crash_dead" animation="war_elephant_crash_dead" />
     <action type="act_elephant_stand_1" animation="war_elephant_idle" alternative_group="elephant_stand_alternative_group" />
-    <action type="act_elephant_stand_2" animation="war_elephant_idle" alternative_group="elephant_stand_alternative_group" />
+    <action type="act_elephant_stand_2" animation="war_elephant_idle_alert" alternative_group="elephant_stand_alternative_group" />
     <action type="act_elephant_idle_1" animation="war_elephant_idle" alternative_group="idle_elephant" />
-    <action type="act_elephant_idle_2" animation="war_elephant_idle" alternative_group="idle_elephant" />
-    <action type="act_elephant_rear" animation="war_elephant_attack_stomp" />
-    <action type="act_elephant_rear_damaged" animation="war_elephant_attack_stomp" />
-    <action type="act_elephant_kick" animation="war_elephant_attack_tusk_sweep" />
+    <action type="act_elephant_idle_2" animation="war_elephant_idle_alert" alternative_group="idle_elephant" />
+    <action type="act_elephant_rear" animation="war_elephant_head_ram" />
+    <action type="act_elephant_rear_damaged" animation="war_elephant_head_ram" />
+    <action type="act_elephant_kick" animation="war_elephant_head_ram" />
     <action type="act_elephant_rider_walk_forward_adder" animation="war_elephant_walk" />
     <action type="act_elephant_hit_object" animation="war_elephant_hit" />
     <action type="act_elephant_hit_object_while_falling" animation="war_elephant_death" />

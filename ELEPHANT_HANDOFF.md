@@ -1450,11 +1450,173 @@ crew: one item plus one `Howdah` block.
 - the module's own crew troops use existing gear and a `BodyProperty` face
 - every crewed-looking howdah item actually has a crew
 
+### The knife stays in the skull (2026-12-25) — INSTALLED (repo and live), NOT YET TESTED IN GAME
+
+The user's idea, approved in Blender (running, `for_review/knife_stays_2026-12-25/`): after a stab the knife stays in the wound, he takes
+it out of there for the next one, after the third it stays and can be picked up.
+
+Install/undo: `for_review/knife_in_game_2026-12-25/install_knife.py install|undo` (46 files, 24 new; old `.cs` in `before/`). Undo this BEFORE
+undoing the wound. Dry run: `run_dry.sh <folder>` (120 tests). Clips: `scripts/stage11.py`, `grab_el.py`, `knife_man.py` (run from the scratch folder gx), data in `data/`.
+
+- `rider_elephant_stab_1/2*`: same up to the hit, then he lets go (frame 26) and is back in the riding pose at 42. The elephant's stab clips and
+  all crash clips are unchanged.
+- New: `act_elephant_grab_1/2` + `_walk`, `_run` (42 frames). Both are the same clip except walking: a step is 60 frames and a stab 42,
+  so after stab 2 the legs are elsewhere (`*_grab_2_walk`).
+- Code (`Stab.cs`): `Move.Stab` 4 and 5 are the grabs. `DaggerInSkull` looks for a dagger on the head bone; nothing else remembers it, so he
+  can stop and go on later. Hand takes it at frame 14, it comes out at 18 (blood). Key let go during the grab: no stab, the dagger is put away.
+- From one stab to the next now 3.4 s instead of 1.75 s; key held: third stab after about 8 s.
+
+### Blood on the skin, bloody tusks and the wound (2026-12-25) — INSTALLED (repo and live), NOT YET TESTED IN GAME
+
+Install/undo: `for_review/wound_in_game_2026-12-25/install_wound.py install|undo` (12 new files in `Assets/war_elephant`, 10 caches,
+DLL). `make_files.py` builds them, `check_files.py` reads them back, `fake_gore.cs` is the dry run. Code: `ElephantCombatBehavior.Gore.cs`.
+Preflight 7c2 checks the meshes and materials.
+
+- `we_blood_head` (4,063 triangles) and `we_blood_tusks` (2,074): the skin 4 mm further out, same UVs and weights. Added with
+  `AgentVisuals.AddMultiMesh(mesh, (BodyMeshTypes)(-1))`, as the game adds a harness.
+- The shader (`Shaders/Sources/shared_pixel_functions.rsh`) does `clip(alpha - g_alpha_ref)`. 40 copies of the material
+  `we_blood` with falling `SetAlphaTestValue`, made once per battle, are swapped on the mesh.
+- `we_wound_1/2/3`: one per stab, the smaller ones hidden with `SetVisibilityMask(0)`.
+- Tusks: men killed or knocked out by a blow whose owner is the elephant (`KillingBlow.OwnerId`), all of it at 10; not the
+  crew's or the rider's weapon kills, not horses, not men thrown off in the crash.
+- An error switches it off for that battle and is logged as `gore: ...`.
+
+How the picture was made and previewed:
+
+The user: blood should gather on the head and face the more it bleeds, and on the tusks the more it kills.
+`for_review/blood_on_skin_2026-12-25/`: `blood_on_skin.blend` (with `play.py`), `textures/we_blood_d.png`, `scripts/`.
+
+- One 2048 picture on the elephant's own UVs. RGB is the blood, ALPHA is WHEN a spot gets bloody: 255 first, 12 last,
+  0 never. Show where alpha is above a threshold and lower that threshold: the blood spreads without steps.
+- `surf.py` (point per texel from the INSTALLED mesh), `flow.py` (drops that run downhill from `WoundInHead`; tusks
+  from the tips up), `mat.py` / `show.py` (Blender). The mesh stores rows bottom up: the picture must be flipped.
+
+- The wound (asked for by the user after the first preview): `scripts/wound.py` makes three small meshes, one per stab
+  (292 / 636 / 742 triangles; opening about 15x5, 18x12, 23x20 cm), at `WoundInHead`, laid on the installed skin, with one
+  1024 picture set `we_wound_d/_n/_s.png` (one quarter per stage, alpha = cut-out edge). Only one is shown at a time. The
+  mesh cannot go below the skin, so the rim stands up and the depth of the hole is painted. Skin there hangs 91 % on
+  `RigHead_039` in front and only 60 % over the whole patch (the rest is the neck). `wound.npz` holds the meshes.
+
+### The bleeding wound (2026-12-25) — SECOND VERSION, CONFIRMED IN GAME
+
+The user: barely any blood from the stabs, make it pour out. `ElephantCombatBehavior.Blood.cs`, nothing when
+`ShowBlood` is off.
+
+**Use only `psys_game_blood_sword_enter`, `_inside`, `_exit`.** They are the three the game uses for every hit
+(`DefaultDamageParticleModel`) and are tinted dark red. The first version used `psys_game_blood_4`, `_5`, `_7`, whose
+tint is white (1, 1, 1): the elephant bled SNOW, the user called it terrible.
+
+- One effect is ten to fifty drops for half a second, so the wound pours by repeating them, left and right in turn:
+  ten a second for 1.2 s after a stab, then slower, faster with every wound, over after 45 s.
+- Two `_inside` on the head bone, restarted every 0.2 s (they emit only while moving; whether `Restart` repeats them
+  in game is not known). They come off (`WoundedLies`, `WoundedLeaves`) before the game stores the corpse.
+- Stains on the ground for 15 s; after the crash 14 s of blood at the wound and a growing pool.
+- Only stabs do this. An elephant killed by enemies has just the game's normal hit blood.
+- Log: `blood: 2 streams on the head, bone N, attached by the engine True` (seen); bad: `blood: no stream`.
+- Dry run `for_review/blood_2026-12-25/fake_blood.cs`; `install_blood.py install|undo` (DLL only; undo this first,
+  before `install_kept.py undo`). The white version is kept in `white_version/`.
+
+### The corpse that vanished (2026-12-25) — SOLVED, CONFIRMED IN GAME
+
+The user: every dead elephant's body disappears, stabbed or killed by enemies. Faults 1 and 2 below were fixed
+first and the user tested: **it still vanished**, so they were not the cause. The log had the body in its place
+(hips 1.08 m up, physics Disabled) and gone within a second.
+
+**The cause, read from `TaleWorlds.Native.dll`; the fix built on it worked.** When the engine stores a
+corpse (RVA `5b3bb0`) it compares each `ragdoll_bone_to_check_for_corpses_N` of the monster with the ground
+below it. If one is more than **0.75 m** away the body is not stored but removed (`5b5092`). The elephant had
+eleven such bones; in both death poses the hips, spine and neck lie 0.9-1.1 m up and the upper legs up to 1.6 m.
+
+**Fix:** `monsters.xml` lists none of these bones any more, so the loop is skipped. The engine reads the list in
+four places: two copy it, the other two loop over the count and do nothing at zero. Side effect: `5fa750` uses the
+same bones to start the loose corpse physics when a dead body touches scenery; the elephant now keeps the last
+pose of its death clip.
+
+- Log: `no longer the agent's own body, stored as a corpse: True/False`. It cannot tell whether the corpse is still
+  to be SEEN; only looking can.
+- `for_review/corpse_kept_2026-12-25/install_kept.py install|undo`. Undo this before `install_corpse.py undo`.
+
+The two earlier faults, real but not the cause:
+
+1. **Corpse physics** (`SkeletonUserData` in `war_elephant_body_geo.tpac`). `_rootJoint` and `RigRoot_02` sit on
+   the ground, 3 m under the hips. Each had a 120 kg corpse body there (one 1 m thick), tied to the pelvis with locked joints.
+   Under a lying elephant they were 2-3 m below the ground. Nearly every joint was also allowed only 10 degrees, while the
+   death poses bend up to 90. In a Blender simulation the old data flings the killed elephant 85 m up and
+   pulls the stabbed one into the ground; the new data lies still within a second. That this is what the
+   game does is inferred, not seen.
+   New: the two ground bones carry a 1 kg ball at the HIPS, the pelvis is joined to `_rootJoint` past `RigRoot_02`
+   (native `sheep_skeleton` joins its head past three neck bones), bodies fit the skin, limits hold every death pose.
+   Unchanged: hit capsules, body types, which bodies are disabled (the eyes), 57 joints and none on a disabled body.
+2. **`war_elephant_death` never lowers the hips**, so the body ends lying 1.9 m up in the air. The same
+   movement with the height added (`new_death/`) was approved by the user in Blender and is installed.
+
+- Log: `corpse of <name>, N s: hips .. m above where it stood, .. m from there; physics .., visible ..`
+  (`ElephantCombatBehavior.Corpse.cs`). Healthy: about 0.9 m and staying there.
+- `tools/elephant_skeleton_transplant.py` now writes this data (`tools/elephant_corpse_physics.bin`) after a Kit save.
+  The repo had fallen behind the live build: its tool and elephant file still joined the disabled eyes (THE DEATH
+  CRASH of 2026-12-12). Both are level again, with `tools/check_ragdoll_joints.py`.
+- `for_review/corpse_2026-12-25/install_corpse.py physics|death|undo`, scripts and picture in `scripts/`.
+
+### Stabbing your own elephant, and the crash (2026-12-25) — BUILT, NOT YET TESTED IN GAME
+
+Hold `.` (key 6804) while riding. Animations approved by the user in Blender for a RUNNING elephant
+(`for_review/kneel_knees_v3_2026-12-25/`); the standing and walking versions have the same head, trunk,
+rider and crash with other legs, and were only checked by Claude. How it works: the class comment of
+`ElephantCombatBehavior.Stab.cs`. The points that matter:
+
+- A stab is a `Move` with `Stab` 1 or 2; 3 is the killing stab and the crash in one clip. A stab that turns
+  out to kill changes over to the crash clip at the same frame.
+- From the killing hit on the elephant has 1 health and takes no blows (`IsDying`, in
+  `ElephantSelfDamagePatch`), until it lies and everybody it threw has landed. Then `Agent.MakeDead`
+  with `act_elephant_crash_dead`; if that does not kill it, a plain `Agent.Die`.
+- The rider comes off by a `CanDismount` blow (the old panic jump), then flies like a thrown soldier.
+  `ElephantCrewBehavior.ThrowOff` lets the crew go.
+- Blood: `psys_game_blood_sword_enter` / `_inside` / `_exit` at the wound; respects the game's blood option.
+- The dagger is a game item attached to the hand bone (`AttachWeaponToBone`), later to the skull.
+- The jump off in a panic is gone, unless the clips are missing or the key is unbound.
+- NOT built: AI riders do not stab; the crewman who takes over a killed rider's seat.
+- Log: `stabbing resolved`, `stab: the wound is ... m up`, `crash: ... is off after`, `lands`, and the bad one:
+  `it is still alive after MakeDead`.
+- Files, originals, undo: `for_review/stab_in_game_2026-12-25/` (`install_stab.py install|undo`; undo this
+  before undoing the kneel).
+
+### Forced kneel for getting on and off (2026-12-25) — BUILT, NOT YET TESTED IN GAME
+
+New kneel, lying and standing-up clips (elephant and rider), approved by the user in Blender
+(`for_review/kneel_knees_v3_2026-12-25/`). Same names, lengths and flags as before, but standing up is
+now its own movement and NOT the kneel backwards, so the elephant can only turn round once it is down
+(before frame 44, when no knee has touched the ground, the kneel is simply broken off).
+
+- `ElephantMountPatch.cs`: postfix on `MissionMainAgentController.OnPreMissionTick` takes the Dismount bit
+  out of `EventControlFlags` while the elephant is not down and clears `_autoDismountModeActive`; prefix
+  on `Agent.Mount` for a riderless elephant. Player only.
+- `ElephantKneelBehavior.cs`: `MayDismount` / `MayMount`; stands up when the rider rides forward, on the
+  kneel key, when left alone (14 m) or when someone else rides it. If the kneel does not work the player is
+  let through after 16 s.
+- `FollowRider` leaves the rider alone while the game plays his mount or dismount (`IsClimbing`).
+- Log lines to look for: `mount patch: applied`, `kneel DOWN sent`, `kneel: the player gets off`,
+  `kneel: the player is off after`, and the bad one: `the game did not start the dismount`.
+- Files, originals, undo: `for_review/kneel_in_game_2026-12-25/` (`install_kneel.py install|undo`).
+
+### Crew rework (2026-12-25) — BUILT, NOT YET TESTED IN GAME
+
+| what | how | log line |
+| --- | --- | --- |
+| Shoot first | they had `DefaultDetached` (ranged weight 0.02-0.04, native 2-5); `ShootFirst` sets Melee and Ranged itself. RBM rewrites weights only after `SetBehaviorValueSet`, which is not called aboard | `crew throw:` |
+| Orders | every 0.5 s `FiringOrder` of the rider's formation; for the player's elephant the elephants' formation first | `order:` |
+| Fleeing | `BattleEndLogic` wants every man `IsRunningAway`; set through the internal `SetAgentAIPerformingRetreatBehavior` when the mahout runs, or without one when all others do. They fade out with an elephant that leaves the map | `fleeing` |
+| Enemy on the elephant | crew teleported beside it, no new crew for it | `an enemy has the elephant` |
+| After the elephant | own flags back, Default behaviour, join the formation of their class or the nearest | `is on foot` |
+| Bookkeeping | elephants by `Agent`, not by `Index` | |
+| Steadier | floor, walls, deck and anchor put one step ahead (max 0.5 m); reach judged against both frames; back and side walls three deep, floor 1.15 m there | `cm ahead`, `PUT BACK` |
+| Cover | `Mission.RegisterBlow` prefix: a missile whose path crosses the wall plane below 1.07 m is dropped | `wood stopped` |
+| Ammunition | under 5 left: +1 arrow per 5 s, +1 javelin per 9 s | `low on ammunition` |
+| Pike howdah | javelineer + archer, item id kept; `we_howdah_pikeman` unused | |
+
 ### Open
 
-- **The walls leak under acceleration** (above). Ideas: double walls (two parallel quads, or closed
-  boxes), or taller walls. The put-back makes it safe either way.
-- **The pike reaches little from 4 m up**: riders and anyone close.
+- **Kneeling**: the tower leans about 37 degrees while the men stand upright. The floor now moves 0.35 m
+  to its low side, which helps but cannot make them fit; tilted men could not shoot.
 - **Crew are extras, not party troops**: no XP, no casualties, and they are not in the roster.
 - The howdah also fits horses (family_type 1; see "The howdah" above).
 

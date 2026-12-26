@@ -30,7 +30,9 @@ import math
 import os
 
 import bpy
+import numpy as np
 from mathutils import Euler, Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 # The project folder, found from this file. A script sent to a live Blender as text has no
 # __file__: set WAR_ELEPHANTS_ROOT to the project folder for that.
@@ -42,8 +44,11 @@ except NameError:
         raise RuntimeError("set WAR_ELEPHANTS_ROOT to the project folder")
 ROOT = ROOT.replace("\\", "/")
 HERE = ROOT + "/tools/rider"
-BLEND = ROOT + "/art/elephant_glb/war_elephant_RIDER_CANON.blend"
-OUT = ROOT + "/art/bannerlord_export_reworked/war_elephant/rider"
+# RIDER_BLEND / RIDER_OUT: try a change on a copy without touching the project's own files
+BLEND = os.environ.get("RIDER_BLEND") or (
+    ROOT + "/art/elephant_glb/war_elephant_RIDER_CANON.blend")
+OUT = os.environ.get("RIDER_OUT") or (
+    ROOT + "/art/bannerlord_export_reworked/war_elephant/rider")
 
 # HOW MUCH THE BODY RESISTS THE RIDE, PER CLIP.
 #
@@ -66,25 +71,50 @@ OUT = ROOT + "/art/bannerlord_export_reworked/war_elephant/rider"
 #   keep_fwd     fraction of its fore and aft lean that survives
 #   head_level   fraction of the head's tilt that is cancelled
 #   head_absorb  fraction of the head's rise and fall the spine soaks up
-#   hand_absorb  fraction of the hands' rise and fall the arms soak up
+#   head_yaw     fraction of the seat's left/right swing the head does not follow
+#   still_legs   one leg opening for the whole clip: he does not fidget on a standing animal
+#   left, right  what each hand does: "thigh" rests on it, "neck" is planted on the
+#                elephant's neck in front of him, "ready" is carried low at his side
+#   ref          the clip whose first frame is "sitting straight": a turn clip is banked
+#                from its first frame on, and that bank must not be taken for his posture
+#   look         degrees he turns his head into a turn, left positive
+#   torso        how far he folds forward, as a fraction of the old crouch (36 deg)
 #
 # head_absorb is deliberately small. The elephant really does lift the saddle 27 cm
 # at a walk, and the rider is supposed to GO with it: that is the movement you are
-# meant to see. Left alone though, the spine's counter-lean swung the head further
-# than the hips (29.7 cm against 27.0), which is backwards, because the head is the
-# steadiest point on a rider. A quarter is enough to put that the right way round
-# without folding him over: absorbing half wanted 27 degrees of slump.
+# meant to see. An upright back also has little to give: folding is what lowers the
+# head, and near vertical it takes many degrees to buy a centimetre.
+#
+# REWORKED 2026-12-25. He used to lie forward at 36 degrees with his arms stretched
+# to a point in the air: at a walk the hands went 12 cm into the elephant's head, at
+# a run they hovered 32 cm over it, and his shins were 7-9 cm inside its sides. Now
+# he sits up, his hands rest on his own thighs (so they cannot leave them, whatever
+# the elephant's neck does), and the legs are opened to the skin frame by frame.
 SPEC = {
     "rider_elephant_idle": {"el": "Clean60_Idle_FIX", "lag": 2, "keep_lat": 0.90,
                             "keep_fwd": 0.90, "head_level": 0.50,
-                            "head_absorb": 0.15, "hand_absorb": 0.25},
+                            "head_absorb": 0.0, "head_yaw": 0.5, "torso": 0.72,
+                            "left": "neck", "right": "neck",
+                            "still_legs": True},
     "rider_elephant_walk": {"el": "Clean60_Walk_FIX", "lag": 4, "keep_lat": 0.45,
                             "keep_fwd": 0.55, "head_level": 0.85,
-                            "head_absorb": 0.25, "hand_absorb": 0.45},
+                            "head_absorb": 0.08, "head_yaw": 0.7, "torso": 0.78,
+                            "left": "neck", "right": "neck"},
     "rider_elephant_run": {"el": "Clean60_Charge_FIX", "lag": 3, "keep_lat": 0.35,
                            "keep_fwd": 0.45, "head_level": 0.90,
-                           "head_absorb": 0.25, "hand_absorb": 0.50},
+                           "head_absorb": 0.12, "head_yaw": 0.7, "torso": 0.86,
+                           "left": "neck", "right": "neck"},
 }
+for _side, _look in (("left", 12.0), ("right", -12.0)):
+    SPEC["rider_elephant_run_turn_" + _side] = dict(
+        SPEC["rider_elephant_run"], el="Clean60_Charge_Turn" + _side.capitalize(),
+        ref="Clean60_Charge_FIX", look=_look)
+# the neck drops away from him on the inside of a turn: he follows it down
+SPEC["rider_elephant_run_turn_left"]["torso"] = 0.98
+SPEC["rider_elephant_run_turn_right"]["torso"] = 0.98
+# RIDER_ONLY=clip,clip builds just those, for trying things out
+if os.environ.get("RIDER_ONLY"):
+    SPEC = {k: v for k, v in SPEC.items() if k in os.environ["RIDER_ONLY"].split(",")}
 # HOW FAR THE SEAT IS RAISED FOR THE ARMOUR, PER CLIP, IN METRES.
 #
 # With war_elephant_lamellar_armour on (2026-09-14) the rider sank into the plates
@@ -116,38 +146,36 @@ PELVIS = "bip01_pelvis_0"
 #   neck_12    x ->  0.3                    y -> 1.9 sideways  z -> 1.3 fwd, 1.4 down
 #   foretwist  x ->  0.0                    y -> lifts the hand   z -> swings it out
 #
-# So Y leans sideways and Z leans forward on the whole spine chain, and Y is the
-# elbow's lift. The SIGNS are not assumed either: every correction below is
+# So Y leans sideways, Z leans forward and X turns, on the whole spine chain. The SIGNS are not assumed either: every correction below is
 # divided by a gain measured on this rig at run time, so a flipped axis cannot
 # quietly invert the motion.
-LAT_I, FWD_I, FLEX_I = 1, 2, 1
+LAT_I, FWD_I, YAW_I = 1, 2, 0
 SPINE = ("bip01_spine_9", "bip01_spine1_10", "bip01_spine2_11")
 SPINE_W = (0.45, 0.35, 0.20)
 NECK, HEAD = "bip01_neck_12", "bip01_head_13"
-HANDS = ("bip01_l_hand_19", "bip01_r_hand_26")
 
-# THE WHOLE ARM GIVES, NOT JUST THE ELBOW.
+# THE ARMS: HANDS ON THE THIGHS, SOLVED AS TWO BONES AND A HINGE.
 #
-# Absorbing the walk's 27 cm through the elbow alone wanted 35 degrees of it and
-# sat on the clamp all cycle, which reads as a man pumping his arms. A shoulder,
-# an upper arm and an elbow share the work, so the lift is split across all three
-# and each one stays small. The axes are the ones the probe found to move the hand
-# VERTICALLY, per side, and their gains have opposite signs on the two arms:
-#
-#   clavicle  +10 deg x -> left hand 6.0 cm down, right hand 7.1 cm up
-#   upperarm  +10 deg y -> left 4.4 cm down,      right 5.6 cm up
-#   foretwist +10 deg y -> left 2.7 cm down,      right 3.2 cm up
-#
-# Nothing below relies on those signs: each is divided by its measured gain.
-# The shares are weighted toward the shoulder, which lifts the hand 0.6 cm per
-# degree against the elbow's 0.28: an even split made the elbow do the most work
-# in the joint with the least leverage, and it sat on the clamp all through the
-# charge while the shoulder barely moved.
-ARM = (
-    (("bip01_l_clavicle_14", "bip01_r_clavicle_21"), 0, 0.40),
-    (("bip01_l_upperarm_twist_15", "bip01_r_upperarm_twist_22"), 1, 0.35),
-    (("bip01_l_foretwist_17", "bip01_r_foretwist_24"), 1, 0.25),
-)
+# On both arms, measured from the rest frames: X runs down the limb, the elbow is a
+# hinge about the forearm's Z and bends toward -Z, the fingers point along the
+# hand's X and the palm faces the hand's +Y.
+ARMS = {
+    -1.0: ("bip01_l_upperarm_twist_15", "bip01_l_foretwist_17", "bip01_l_foretwist1_18",
+               "bip01_l_hand_19", "bip01_l_finger0_20", "bip01_l_thigh_1", "bip01_l_calf_2"),
+    1.0: ("bip01_r_upperarm_twist_22", "bip01_r_foretwist_24", "bip01_r_foretwist1_25",
+          "bip01_r_hand_26", "bip01_r_finger0_27", "bip01_r_thigh_5", "bip01_r_calf_6"),
+}   # keyed by side: -1 is his left, which is rig -X
+PALM_ALONG_THIGH = 0.56     # where the palm rests, hip 0 to knee 1
+PALM_REACH = 0.090          # wrist to the middle of the palm
+CLAVICLES = {-1.0: "bip01_l_clavicle_14", 1.0: "bip01_r_clavicle_21"}
+NECK_SHOULDER = (20.0, 20.0)    # degrees the shoulder drops and comes forward to reach the neck
+NECK_FINGERS = (0.70, 0.70)     # forward, outward: the hand lies over the side of the neck
+PALM_THICK = 0.022          # wrist's height over what the palm lies on
+# THE LEGS: opened by two angles per frame, about the hip and about the thigh's own
+# length, until shin and foot rest against the skin instead of inside it.
+LEGS = {-1.0: ("bip01_l_thigh_1", "bip01_l_calf_2", "bip01_l_foot_3", "bip01_l_toe0_4"),
+        1.0: ("bip01_r_thigh_5", "bip01_r_calf_6", "bip01_r_foot_7", "bip01_r_toe0_8")}
+LEG_PRESS = 0.008           # metres of contact left in, so he grips rather than floats
 MAX_OFFSET_DEG = 20.0
 UP = Vector((0.0, 0.0, 1.0))
 
@@ -417,6 +445,54 @@ ad_el = el.animation_data or el.animation_data_create()
 ad_rig = rig.animation_data or rig.animation_data_create()
 
 
+def _region_points(bones, step=1):
+    """Points of the preview body that move with each bone, in that bone's own frame."""
+    out = {b: [] for b in bones}
+    inv = {b: rig.data.bones[b].matrix_local.inverted() for b in bones}
+    for name in ("PREVIEW_body_male_a", "PREVIEW_feet_male_a"):
+        o = bpy.data.objects[name]
+        groups = [g.name for g in o.vertex_groups]
+        m = rig.matrix_world.inverted() @ o.matrix_world
+        for v in o.data.vertices:
+            if v.groups:
+                b = groups[max(v.groups, key=lambda g: g.weight).group]
+                if b in out:
+                    out[b].append(inv[b] @ (m @ v.co))
+    return {b: v[::step] for b, v in out.items()}
+
+
+LEG_POINTS = {side: _region_points(b[1:]) for side, b in LEGS.items()}
+THIGH_POINTS = {side: _region_points(b[:1])[b[0]] for side, b in LEGS.items()}
+for _s in LEGS:
+    assert all(LEG_POINTS[_s][b] for b in LEGS[_s][1:3]), "no leg points on side %s" % _s
+
+
+def _frame(x, z):
+    """Rotation whose X is x and whose Z is as near z as it can be."""
+    x = x.normalized()
+    z = (z - x * z.dot(x)).normalized()
+    y = z.cross(x)
+    return Matrix((x, y, z)).transposed()
+
+
+def _set_rot(name, rot):
+    """Turn a bone to a rig-space rotation, where it stands."""
+    pb = rig.pose.bones[name]
+    was = pb.rotation_euler.copy()
+    pb.matrix = Matrix.Translation(pb.head) @ rot.to_4x4()
+    pb.rotation_euler = pb.matrix_basis.to_euler('XYZ', was)
+    bpy.context.view_layer.update()
+
+
+def _smooth_loop(vals, sigma):
+    """Gaussian smoothing round a loop: the last sample is followed by the first."""
+    a, n = np.asarray(vals, float), len(vals)
+    k = np.arange(-3 * int(math.ceil(sigma)), 3 * int(math.ceil(sigma)) + 1)
+    w = np.exp(-0.5 * (k / sigma) ** 2)
+    w /= w.sum()
+    return np.array([sum(wj * a[(i + kj) % n] for kj, wj in zip(k, w)) for i in range(n)])
+
+
 def build(clip, p):
     """Recreate the action from the elephant's own gait.
 
@@ -442,6 +518,9 @@ def build(clip, p):
     # 1.5 m out in Y, on the wrong side of centre, which is why the rider
     # appeared to fly above and behind the animal when the clip was played.
     seat_mats = []
+    skin_v, skin_t = [], None
+    skins = []       # the elephant's skin per frame, in the engine frame
+    skin_ob = bpy.data.objects["__CLEAN60_Mesh"]
     # one metre straight up in the world, carried into the elephant's armature space
     # and then into the engine frame (a turn about Z, so it stays up)
     _lift_up = ENGINE_FROM_BLENDER.to_3x3() @ (el.matrix_world.to_3x3().inverted() @ Vector((0.0, 0.0, 1.0)))
@@ -452,8 +531,35 @@ def build(clip, p):
         _sm = ENGINE_FROM_BLENDER @ el.pose.bones["RigSeat"].matrix
         _sm.translation += _lift_up * _lift
         seat_mats.append(_sm)
+        _ev = skin_ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        _me = _ev.to_mesh()
+        _mw = ENGINE_FROM_BLENDER @ _ev.matrix_world
+        if skin_t is None:
+            _me.calc_loop_triangles()
+            # without the ears: his legs hang BEHIND them, and solving against a flapping
+            # ear as if it were the body threw the leg up over it in the left turn
+            _g = [g.name.lower() for g in skin_ob.vertex_groups]
+            _ear = {v.index for v in skin_ob.data.vertices if v.groups and
+                    "ear" in _g[max(v.groups, key=lambda g: g.weight).group]}
+            assert _ear and len(_me.vertices) == len(skin_ob.data.vertices), "no ear bones found"
+            skin_t = [tuple(t.vertices) for t in _me.loop_triangles
+                      if not _ear.intersection(t.vertices)]
+            report["ear_vertices"] = len(_ear)
+        skin_v.append([_mw @ v.co for v in _me.vertices])
+        skins.append(BVHTree.FromPolygons(skin_v[-1], skin_t))
+        _ev.to_mesh_clear()
     report.setdefault("seat_lift_m", {})[clip] = _lift
-    seat_rot0_inv = seat_mats[0].to_3x3().normalized().inverted()
+    if p.get("ref"):
+        ad_el.action = bpy.data.actions[p["ref"]]
+        ad_el.action_slot = ad_el.action.slots[0]
+        scn.frame_set(int(ad_el.action.frame_range[0]))
+        bpy.context.view_layer.update()
+        _s0 = (ENGINE_FROM_BLENDER @ el.pose.bones["RigSeat"].matrix).to_3x3().normalized()
+        ad_el.action, ad_el.action_slot = el_act, el_act.slots[0]
+    else:
+        _s0 = seat_mats[0].to_3x3().normalized()
+    seat_rot0_inv = _s0.inverted()
+    job = {-1.0: p.get("left", "thigh"), 1.0: p.get("right", "thigh")}
     n = f1 - f0
 
     # WHERE THE RIDER ENDS UP IS THE CLIP'S JOB, NOT THE MONSTER'S.
@@ -535,9 +641,151 @@ def build(clip, p):
         m = (rig.matrix_world @ rig.pose.bones[HEAD].matrix).to_3x3().normalized()
         return _tilt(m.col[head_col] * head_sgn)
 
+    # the approved seat, with the crouch taken out of the back and the head put level
+    # again over it; the fingers just curl
+    base = dict(BASE)
+    fold = 0.0
+    for b in SPINE:
+        rx, ry, rz = BASE[b]
+        base[b] = (rx * p["torso"], ry * p["torso"], rz * p["torso"])
+        fold += rz * p["torso"]
+    for b, share in ((NECK, 0.4), (HEAD, 0.6)):
+        base[b] = (0.0, 0.0, -(fold - 4.0) * share)
+    for names in ARMS.values():
+        base[names[4]] = (0.0, 0.0, 0.0)
+
+    for side, what in job.items():
+        if what == "neck":
+            base[CLAVICLES[side]] = (-side * NECK_SHOULDER[0], 0.0, -NECK_SHOULDER[1])
+
+    def head_yaw():
+        m = (rig.matrix_world @ rig.pose.bones[HEAD].matrix).to_3x3().normalized()
+        v = m @ face
+        return (math.degrees(math.atan2(-v.dot(EL_RIGHT), v.dot(EL_FWD))),)
+
+    def open_leg(side, lift, swing, turn):
+        """Turn the whole leg out at the hip, then swing the shin about the thigh."""
+        hip, knee = rig.pose.bones[LEGS[side][0]], rig.pose.bones[LEGS[side][1]]
+        fwd = turn @ EL_FWD
+        r = hip.matrix.to_3x3().normalized()
+        along = (knee.head - hip.head).normalized()
+        q = Matrix.Rotation(math.radians(-side * lift), 3, fwd)
+        _set_rot(LEGS[side][0], q @ Matrix.Rotation(math.radians(-side * swing), 3, along) @ r)
+
+    def leg_cost(side, skin, lift, swing, turn):
+        """How badly shin and foot sit inside the skin, or hang off it."""
+        hip = rig.pose.bones[LEGS[side][0]]
+        along = (rig.pose.bones[LEGS[side][1]].head - hip.head).normalized()
+        q = (Matrix.Rotation(math.radians(-side * lift), 3, turn @ EL_FWD)
+             @ Matrix.Rotation(math.radians(-side * swing), 3, along))
+        t = Matrix.Translation(hip.head) @ q.to_4x4() @ Matrix.Translation(-hip.head)
+        total, deepest = 0.0, {}
+        for b, pts in LEG_POINTS[side].items():
+            if not pts:
+                continue
+            m = t @ rig.pose.bones[b].matrix
+            worst = -1.0
+            for v in pts:
+                v = m @ v
+                loc, nor, _i, dist = skin.find_nearest(v)
+                if loc is not None:
+                    worst = max(worst, dist if (v - loc).dot(nor) < 0.0 else -dist)
+            deepest[b] = worst
+            inside = worst - LEG_PRESS
+            total += (inside * 100.0) ** 2 if inside > 0 else 0.15 * (inside * 100.0) ** 2
+        return total + 0.010 * lift * lift + 0.006 * swing * swing, deepest
+
+    def solve_leg(side, skin, turn, start):
+        """A shrinking pattern search: two angles, no derivatives, cannot diverge."""
+        best, at = leg_cost(side, skin, start[0], start[1], turn)[0], tuple(start)
+        step = 6.0
+        while step > 0.3:
+            for d in ((step, 0), (-step, 0), (0, step), (0, -step)):
+                c = (_clamp(at[0] + d[0], -8.0, 25.0), _clamp(at[1] + d[1], -20.0, 30.0))
+                v = leg_cost(side, skin, c[0], c[1], turn)[0]
+                if v < best - 1e-6:
+                    best, at = v, c
+                    break
+            else:
+                step *= 0.5
+        return at
+
+    def hand_place(side, turn, i):
+        """Where the palm goes: (what it lies on, the way out of it, where the fingers point,
+        the way the elbow goes)."""
+        pb = rig.pose.bones
+        _u, _f, _f1, _h, _g, thigh, calf = ARMS[side]
+        fwd = turn @ EL_FWD
+        out = turn @ EL_RIGHT * side
+        if job[side] == "neck":
+            spot, normal = neck_spot[side](i % n)
+            point = fwd * NECK_FINGERS[0] + out * NECK_FINGERS[1]
+            pole = out * 0.9 - fwd * 0.45
+        elif job[side] == "ready":
+            m = pb[SPINE[2]].matrix
+            spot = m @ ready_spot[side]
+            r = m.to_3x3().normalized()
+            normal = (r @ ready_axes[side][0]).normalized()
+            point = (r @ ready_axes[side][1]).normalized()
+            pole = out * 0.55 - fwd * 0.8 - UP * 0.35
+        else:
+            spot = pb[thigh].matrix @ palm_spot[side]
+            normal = (pb[thigh].matrix.to_3x3().normalized() @ palm_normal[side]).normalized()
+            point = (pb[calf].head - pb[thigh].head).normalized() + fwd * 0.9
+            pole = out * 0.75 - fwd * 0.65
+        point = (point - normal * point.dot(normal)).normalized()
+        return spot, normal, point, pole
+
+    def lay_hand(side, turn, i):
+        """Shoulder, elbow and wrist that put the palm in its place."""
+        up_b, fore, fore1, hand, _f, _t, _c = ARMS[side]
+        pb = rig.pose.bones
+        spot, normal, point, pole = hand_place(side, turn, i)
+        wrist = spot + normal * PALM_THICK - point * PALM_REACH
+        s0 = pb[up_b].head.copy()
+        l1 = (rig.data.bones[fore].head_local - rig.data.bones[up_b].head_local).length
+        l2 = (rig.data.bones[hand].head_local - rig.data.bones[fore].head_local).length
+        d = wrist - s0
+        reach = min(d.length, 0.985 * (l1 + l2))
+        d = d.normalized()
+        a = (l1 * l1 - l2 * l2 + reach * reach) / (2.0 * reach)
+        h = math.sqrt(max(l1 * l1 - a * a, 0.0))
+        pole = (pole - d * pole.dot(d)).normalized()
+        elbow = s0 + d * a + pole * h
+        wrist = s0 + d * reach
+        u, w = (elbow - s0).normalized(), (wrist - elbow).normalized()
+        hinge = -u.cross(w).normalized()
+        # the forearm's rest twist against the upper arm, so the elbow only bends
+        rest_u = rig.data.bones[up_b].matrix_local.to_3x3()
+        rest_f = rig.data.bones[fore].matrix_local.to_3x3()
+        rz = rest_u.inverted() @ rest_f.col[2]
+        _set_rot(up_b, _frame(u, hinge)
+                 @ Matrix.Rotation(-math.atan2(-rz.y, rz.z), 3, 'X'))
+        _set_rot(fore, _frame(w, hinge))
+        want = _frame(point, point.cross(-normal))
+        # half of the wrist's turn is taken by the forearm, as in a real one
+        rest_h = rig.data.bones[fore1].matrix_local.to_3x3().inverted() \
+            @ rig.data.bones[hand].matrix_local.to_3x3()
+        rel = (pb[fore1].matrix.to_3x3().normalized() @ rest_h).inverted() @ want
+        q = rel.to_quaternion()
+        tw = 2.0 * math.atan2(q.x, q.w)
+        tw = (tw + math.pi) % (2.0 * math.pi) - math.pi
+        _set_rot(fore1, pb[fore1].matrix.to_3x3().normalized()
+                 @ Matrix.Rotation(0.5 * tw, 3, 'X'))
+        _set_rot(hand, want)
+        worn["wrist_turn"] = max(worn["wrist_turn"], abs(math.degrees(tw)))
+        return ((pb[hand].head - (spot + normal * PALM_THICK - point * PALM_REACH)).length,
+                math.degrees(u.angle(w)))
+
+    worn = {"spine": 0.0, "neck_head": 0.0, "head_tilt_before": 0.0,
+            "head_tilt_after": 0.0, "head_yaw_before": 0.0, "head_yaw_after": 0.0,
+            "wrist_turn": 0.0, "left_hand_off_cm": 0.0, "right_hand_off_cm": 0.0,
+            "left_elbow_min": 180.0, "left_elbow_max": 0.0,
+            "right_elbow_min": 180.0, "right_elbow_max": 0.0}
+
     def set_base():
         for pb in rig.pose.bones:
-            rx, ry, rz = BASE.get(pb.name) or (0.0, 0.0, 0.0)
+            rx, ry, rz = base.get(pb.name) or (0.0, 0.0, 0.0)
             pb.rotation_euler = Euler((math.radians(rx), math.radians(ry),
                                        math.radians(rz)), 'XYZ')
         rig.pose.bones[PELVIS].location = Vector((0.0, 0.0, 0.0))
@@ -575,9 +823,13 @@ def build(clip, p):
     _m = (rig.matrix_world @ rig.pose.bones[HEAD].matrix).to_3x3().normalized()
     head_col, head_sgn = max(((c, s) for c in range(3) for s in (1.0, -1.0)),
                              key=lambda cs: (_m.col[cs[0]] * cs[1]).dot(UP))
-    drive(0)
-    ref_chest, ref_head = chest(), head_t()
-    ref_hand = [_w(h).z for h in HANDS]
+    face = _m.inverted() @ EL_FWD
+    # sitting straight at the seat's first height, with none of its tilt
+    rig.pose.bones[PELVIS].matrix = (
+        Matrix.Translation(seat_mats[0].to_translation())
+        @ rig.pose.bones[PELVIS].matrix.to_3x3().normalized().to_4x4())
+    bpy.context.view_layer.update()
+    ref_chest, ref_head, ref_yaw = chest(), head_t(), head_yaw()[0]
     ref_head_z = _w(HEAD).z
 
     def gain(bone, idx, meas, step=5.0):
@@ -592,8 +844,7 @@ def build(clip, p):
     g_spine = [(gain(b, LAT_I, chest)[0], gain(b, FWD_I, chest)[1]) for b in SPINE]
     g_neck = (gain(NECK, LAT_I, head_t)[0], gain(NECK, FWD_I, head_t)[1])
     g_head = (gain(HEAD, LAT_I, head_t)[0], gain(HEAD, FWD_I, head_t)[1])
-    g_arm = [[gain(bones[k], ax, (lambda k=k: (_w(HANDS[k]).z,)))[0]
-              for bones, ax, _share in ARM] for k in (0, 1)]
+    g_yaw = [gain(b, YAW_I, head_yaw)[0] for b in (SPINE[1], SPINE[2], NECK)]
     # leaning the spine forward also DROPS the head, which is the only lever this
     # rig has for absorbing the seat's rise: -0.72 cm per degree at spine_9
     g_squash = [gain(b, FWD_I, (lambda: (_w(HEAD).z,)))[0] for b in SPINE]
@@ -601,24 +852,68 @@ def build(clip, p):
         "chest_deg_per_deg": [[round(v, 3) for v in g] for g in g_spine],
         "head_deg_per_deg": [round(g_neck[0], 3), round(g_neck[1], 3),
                              round(g_head[0], 3), round(g_head[1], 3)],
-        "hand_m_per_deg": [[round(v, 5) for v in side] for side in g_arm]}
+        "head_yaw_deg_per_deg": [round(v, 3) for v in g_yaw]}
 
     # PASS 1: where the seat alone puts him, so the body has something to resist.
-    dev_lat, dev_fwd, hand_seat_only, head_seat_only = [], [], [], []
+    dev_lat, dev_fwd, head_seat_only = [], [], []
+    turns, leg_open = [], {side: [] for side in LEGS}
     for i in range(n + 1):
         set_base()
         drive(i % n)
         c = chest()
         dev_lat.append(c[0] - ref_chest[0])
         dev_fwd.append(c[1] - ref_chest[1])
-        hand_seat_only.append([_w(HANDS[k]).z - ref_hand[k] for k in (0, 1)])
         head_seat_only.append(_w(HEAD).z - ref_head_z)
+        turn = seat_mats[i % n].to_3x3().normalized() @ seat_rot0_inv
+        turns.append(turn)
+        if i < n:
+            for side in LEGS:
+                leg_open[side].append(solve_leg(
+                    side, skins[i], turn, leg_open[side][-1] if i else (4.0, 0.0)))
+    # one angle per frame is noisy, because the nearest bit of skin changes; the leg is
+    # heavy and is not
+    if p.get("still_legs"):
+        leg_open = {side: [tuple(np.median(np.array(v), axis=0))] * n
+                    for side, v in leg_open.items()}
+    leg_open = {side: np.stack([_smooth_loop([v[k] for v in vals], 2.5) for k in (0, 1)], 1)
+                for side, vals in leg_open.items()}
+    report.setdefault("leg_open_deg", {})[clip] = {
+        "left" if side < 0 else "right": {
+            "hip": [round(float(v[:, 0].min()), 1), round(float(v[:, 0].max()), 1)],
+            "swing": [round(float(v[:, 1].min()), 1), round(float(v[:, 1].max()), 1)]}
+        for side, v in leg_open.items()}
+    # WHERE THE PALM LIES: straight up out of the thigh from its bone, onto the skin of
+    # the leg, once, in the thigh's own frame. From then on it goes where the thigh goes.
+    set_base()
+    drive(0)
+    palm_spot, palm_normal, ready_spot, ready_axes = {}, {}, {}, {}
+    for side, what in job.items():
+        if what == "ready":
+            # low beside him, elbow bent, thumb up, as if carrying a goad: held by the
+            # chest, so it rides with his shoulders and not with the saddle
+            sh = rig.pose.bones[ARMS[side][0]].head
+            m = rig.pose.bones[SPINE[2]].matrix
+            at = sh + EL_RIGHT * side * 0.09 + EL_FWD * 0.30 - UP * 0.34
+            ready_spot[side] = m.inverted() @ at
+            r = m.to_3x3().normalized().inverted()
+            ready_axes[side] = (r @ (EL_RIGHT * side + UP * 0.25).normalized(),
+                                r @ (EL_FWD - UP * 0.10 - EL_RIGHT * side * 0.15).normalized())
+    for side in LEGS:
+        th, ca = (rig.pose.bones[b] for b in LEGS[side][:2])
+        axis = (ca.head - th.head).normalized()
+        out = (UP * 0.9 + EL_FWD * 0.35)
+        out = (out - axis * out.dot(axis)).normalized()
+        at = th.head.lerp(ca.head, PALM_ALONG_THIGH)
+        near = [th.matrix @ v for v in THIGH_POINTS[side]]
+        near = [v - at for v in near if abs((v - at).dot(axis)) < 0.07]
+        radius = max(v.dot(out) for v in near)
+        palm_spot[side] = th.matrix.inverted() @ (at + out * radius)
+        palm_normal[side] = th.matrix.to_3x3().normalized().inverted() @ out
+        report.setdefault("thigh_radius_cm", {}).setdefault(clip, []).append(round(radius * 100, 1))
     report.setdefault("seat_only", {})[clip] = {
         "lean_sideways_deg": round(max(abs(v) for v in dev_lat), 2),
         "lean_fore_aft_deg": round(max(abs(v) for v in dev_fwd), 2),
-        "head_rise_cm": round(max(abs(v) for v in head_seat_only) * 100, 2),
-        "hand_rise_cm": round(max(abs(v) for h in hand_seat_only for v in h)
-                              * 100, 2)}
+        "head_rise_cm": round(max(abs(v) for v in head_seat_only) * 100, 2)}
 
     # FRAME 0 IS A REFERENCE FRAME, AND THE RIDE STARTS AT FRAME 1.
     #
@@ -673,10 +968,8 @@ def build(clip, p):
     # The elephant clip has n+1 samples but sample n DUPLICATES sample 0, so the
     # cycle PERIOD is n. Taking the modulo over n+1 lands the rider's first and
     # last frame on different points and the clip then pops every loop.
-    worn = {"spine": 0.0, "neck_head": 0.0, "arm": 0.0,
-            "head_tilt_before": 0.0, "head_tilt_after": 0.0,
-            "hand_rise_cm_before": 0.0, "hand_rise_cm_after": 0.0}
-    for i in range(n + 1):
+    def body(i):
+        """Everything but the arms, for one frame."""
         set_base()
         # THE SWAY TRAVELS UP THE SPINE. Each vertebra reads the seat one frame
         # later than the one below it, so the lean arrives as a wave through the
@@ -693,11 +986,22 @@ def build(clip, p):
                          _clamp(want / g, -MAX_OFFSET_DEG, MAX_OFFSET_DEG))
         drive(i % n)
 
+        # HE LOOKS WHERE HE IS GOING. The saddle swings his hips left and right with every
+        # stride; the turn is taken out again between the ribs and the neck.
+        off = head_yaw()[0] - ref_yaw - p.get("look", 0.0) / p["head_yaw"]
+        worn["head_yaw_before"] = max(worn["head_yaw_before"], abs(off))
+        for b, g, share in zip((SPINE[1], SPINE[2], NECK), g_yaw, (0.3, 0.3, 0.4)):
+            if abs(g) > 1e-3:
+                _add(rig.pose.bones[b], YAW_I,
+                     _clamp(-p["head_yaw"] * share * off / g, -MAX_OFFSET_DEG, MAX_OFFSET_DEG))
+        bpy.context.view_layer.update()
+        worn["head_yaw_after"] = max(worn["head_yaw_after"], abs(head_yaw()[0] - ref_yaw))
+
         # THE SPINE TAKES SOME OF THE RISE. Leaning it forward drops the head, so
         # the torso compresses as the saddle comes up and extends as it falls away,
         # which is the whole reason the head ends up steadier than the hips instead
-        # of whipping further than them. Solved to a target height in two steps,
-        # for the same reason the arms are.
+        # of whipping further than them. Solved to a target height in two
+        # steps, because the three joints interact and one step undershoots.
         want_head = ref_head_z + (1.0 - p["head_absorb"]) * head_seat_only[i]
         for _step in range(2):
             err = want_head - _w(HEAD).z
@@ -733,45 +1037,73 @@ def build(clip, p):
             worn["head_tilt_after"],
             max(abs(ht2[0] - ref_head[0]), abs(ht2[1] - ref_head[1])))
 
-        # THE HANDS HOLD THEIR HEIGHT. The saddle falls 27 cm out from under him
-        # at walk; reins do not, so the arms give.
-        #
-        # Absorb a fraction of the hands' OWN measured deviation, not of the
-        # seat's rise. The pelvis rotates as well as lifts, and at idle that 2
-        # degrees of seat pitch swings the hands further than the 4 mm the seat
-        # actually climbs, so solving against the seat asked for 14 degrees of
-        # elbow during a near-static idle. Against the hand's real deviation the
-        # correction is always proportional to what the body actually did.
-        # Aim at a HEIGHT and step onto it twice. The three joints interact, so a
-        # single correction computed from one set of gains undershoots: the charge
-        # kept 16 cm of the 24 where 12 was asked for. Two steps land it.
-        pre = {bones[k]: rig.pose.bones[bones[k]].rotation_euler[ax]
-               for bones, ax, _s in ARM for k in (0, 1)}
-        for k in (0, 1):
-            want_z = ref_hand[k] + (1.0 - p["hand_absorb"]) * hand_seat_only[i][k]
-            for _step in range(2):
-                err = want_z - _w(HANDS[k]).z
-                if abs(err) < 1e-4:
-                    break
-                for (bones, ax, share), g in zip(ARM, g_arm[k]):
-                    if abs(g) > 1e-5:
-                        _add(rig.pose.bones[bones[k]], ax,
-                             _clamp(share * err / g, -MAX_OFFSET_DEG,
-                                    MAX_OFFSET_DEG))
-                bpy.context.view_layer.update()
-        for bones, ax, _s in ARM:
-            for k in (0, 1):
-                worn["arm"] = max(worn["arm"], abs(math.degrees(
-                    rig.pose.bones[bones[k]].rotation_euler[ax] - pre[bones[k]])))
-        for k in (0, 1):
-            worn["hand_rise_cm_before"] = max(
-                worn["hand_rise_cm_before"], abs(hand_seat_only[i][k]) * 100)
-            worn["hand_rise_cm_after"] = max(
-                worn["hand_rise_cm_after"], abs(_w(HANDS[k]).z - ref_hand[k]) * 100)
+        # THE LEGS OPEN TO THE SKIN, before the arms: a palm's place can be on the thigh.
+        for side in LEGS:
+            lift, swing = leg_open[side][i % n]
+            open_leg(side, float(lift), float(swing), turns[i])
+
+    # THE HAND ON THE NECK IS PLANTED ON ONE PATCH OF SKIN and goes where that skin goes, so
+    # it neither slides, sinks nor hovers. Which patch: the one nearest a natural reach that
+    # his arm can still hold in the worst frame of the stride.
+    neck_spot = {}
+    for side, what in job.items():
+        if what != "neck":
+            continue
+        shoulders = []
+        for i in range(n):
+            body(i)
+            shoulders.append(rig.pose.bones[ARMS[side][0]].head.copy())
+        up_b, fore, _f1, hand = (rig.data.bones[b].head_local for b in ARMS[side][:4])
+        full = (fore - up_b).length + (hand - fore).length
+        best = None
+        seat0 = seat_mats[0].to_translation()
+
+        def patch(face_i, at):
+            tri = skin_t[face_i]
+            a, b, c = (skin_v[0][k] for k in tri)
+            m = Matrix((b - a, c - a, (b - a).cross(c - a))).transposed()
+            u, v, _w0 = m.inverted() @ (at - a)
+
+            def where(i):
+                a, b, c = (skin_v[i][k] for k in tri)
+                return a + (b - a) * u + (c - a) * v, (b - a).cross(c - a).normalized()
+            return where
+        for fw in np.arange(0.17, 0.52, 0.03):
+            for lat in np.arange(0.03, 0.19, 0.03):
+                at = seat0 + EL_FWD * float(fw) + EL_RIGHT * side * float(lat)
+                loc, _nor, face_i, _d = skins[0].ray_cast(at + UP, -UP)
+                if loc is None:
+                    continue
+                where = patch(face_i, loc)
+                far = 0.0
+                for i in range(n):
+                    q, nor = where(i)
+                    if nor.z < 0:
+                        far = 9.0
+                        break
+                    f = turns[i] @ (EL_FWD * NECK_FINGERS[0] + EL_RIGHT * side * NECK_FINGERS[1])
+                    f = (f - nor * f.dot(nor)).normalized()
+                    far = max(far, (q + nor * PALM_THICK - f * PALM_REACH - shoulders[i]).length / full)
+                cost = max(0.0, far - 0.95) * 20.0 + abs(fw - 0.35) + abs(lat - 0.09)
+                if best is None or cost < best[0]:
+                    best = (cost, where, float(fw), float(lat), far)
+        neck_spot[side] = best[1]
+        report.setdefault("neck_hand", {})[clip] = {
+            "forward_m": round(best[2], 2), "to_the_side_m": round(best[3], 2),
+            "furthest_reach_of_arm": round(best[4], 3)}
+
+    for i in range(n + 1):
+        body(i)
+        for side in ARMS:
+            miss, bend = lay_hand(side, turns[i], i)
+            k = "left" if side < 0 else "right"
+            worn[k + "_hand_off_cm"] = max(worn[k + "_hand_off_cm"], miss * 100)
+            worn[k + "_elbow_min"] = min(worn[k + "_elbow_min"], bend)
+            worn[k + "_elbow_max"] = max(worn[k + "_elbow_max"], bend)
 
         for b in SPINE:
             e = rig.pose.bones[b].rotation_euler
-            was = BASE.get(b) or (0.0, 0.0, 0.0)
+            was = base.get(b) or (0.0, 0.0, 0.0)
             worn["spine"] = max(worn["spine"], max(
                 abs(math.degrees(e[a]) - was[a]) for a in range(3)))
 

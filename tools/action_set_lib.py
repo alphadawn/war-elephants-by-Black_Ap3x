@@ -50,30 +50,58 @@ END = '<!-- END GENERATED as_human_warrior -->'
 # One slot per thing the elephant can be doing. Ordered; first match wins.
 # Keeps the choice down to 15 decisions instead of 81 rows.
 GROUPS = [
-    ('stand',     'Standing still',           ('exact', ('stand_1', 'stand_2',
+    # before 'stand' and 'idle': the one clip where the elephant looks round, 13 s long
+    ('alert',     'Looking round',            ('exact', ('stand_2', 'idle_2'))),
+    ('stand',     'Standing still',           ('exact', ('stand_1',
                                                          'stand_for_movement_data',
                                                          'riderless_idle_1'))),
-    ('idle',      'Idle fidget',              ('exact', ('idle_1', 'idle_2'))),
+    ('idle',      'Idle fidget',              ('exact', ('idle_1',))),
     ('walk',      'Walking forward',          ('prefix', 'forward_walk')),
     ('walk_back', 'Walking backward',         ('prefix', 'backward_walk')),
     ('trot',      'Trot',                     ('prefix', 'forward_trot')),
     ('canter',    'Canter',                   ('prefix', 'forward_canter')),
     ('gallop',    'Gallop / charge',          ('prefix', 'forward_gallop')),
-    ('turn',      'Turning and strafing',     ('exact', ('turn_left', 'turn_right',
-                                                         'strafe_left', 'strafe_right'))),
+    # each turn has its own rider clip, frame for frame with the elephant's (2026-12-25)
+    ('turn_left', 'Turning left, standing',   ('exact', ('turn_left',))),
+    ('turn_right', 'Turning right, standing', ('exact', ('turn_right',))),
+    ('walk_left', 'Turning left at a walk',   ('exact', ('turn_left_head', 'walk_turn_left_head'))),
+    ('walk_right', 'Turning right at a walk', ('exact', ('turn_right_head', 'walk_turn_right_head'))),
+    ('turn',      'Strafing',                 ('exact', ('strafe_left', 'strafe_right'))),
+    # BEFORE 'look', which would take them by suffix. The body plays the CHARGE clip on all of
+    # these, so the rider must play the run clip: with the walk clip the saddle rises through him
+    # (27 cm, measured in Blender 2026-12-25). act_elephant_dash plays the charge clip too.
+    ('run_left',  'Turning left at a run',    ('exact', (
+        'trot_turn_left_head', 'canter_turn_left_head', 'gallop_turn_left_head'))),
+    ('run_right', 'Turning right at a run',   ('exact', (
+        'trot_turn_right_head', 'canter_turn_right_head', 'gallop_turn_right_head'))),
+    ('run_look',  'Speeding up at a run', ('exact', (
+        'gallop_acceleration_head', 'dash'))),
     ('look',      'Head turn while moving',   ('suffix', '_head')),
     ('jump',      'Jumping',                  ('prefix', 'jump')),
     ('fall',      'Falling and death',        ('prefix', 'fall_')),
-    ('attack',    'Attacks, rearing, kicks',  ('exact', ('attack_stand', 'attack_running',
-                                                         'rear', 'rear_damaged', 'kick',
-                                                         'strike_back', 'strike_front',
+    # the rear, the kick and the old attacks play the head ram's clips (2026-12-25): see 'ram'
+    ('attack',    'Flinching from a hit',     ('exact', ('strike_back', 'strike_front',
                                                          'strike_back_while_moving',
                                                          'strike_front_while_moving'))),
     ('impact',    'Taking a hit',             ('prefix', 'hit_object')),
-    ('stop',      'Dash and quick stop',      ('exact', ('dash', 'quick_stop',
+    ('stop',      'Quick stop',               ('exact', ('quick_stop',
                                                          'quick_stop_when_fast'))),
     ('adder',     'Walk-forward adder overlay', ('exact', ('rider_walk_forward_adder',))),
-    ('kneel',     'Kneeling to be mounted',   ('prefix', 'kneel')),
+    ('kneel_down', 'Kneeling down',           ('exact', ('kneel_down',))),
+    ('lying',     'Lying, after the kneel',   ('exact', ('lying',))),
+    ('kneel_up',  'Standing up again',        ('exact', ('kneel_up',))),
+    ('ram',       'Head ram, standing',       ('exact', ('head_ram', 'attack_stand', 'rear',
+                                                         'rear_damaged', 'kick'))),
+    ('ram_walk',  'Head ram, walking',        ('exact', ('head_ram_walk',))),
+    ('ram_run',   'Head ram, running',        ('exact', ('head_ram_run', 'attack_running'))),
+    ('throw',     'Trunk throw, standing',    ('exact', ('trunk_throw',))),
+    ('throw_walk', 'Trunk throw, walking',    ('exact', ('trunk_throw_walk',))),
+    ('throw_run', 'Trunk throw, running',     ('exact', ('trunk_throw_run',))),
+    # not the rider: the soldier who is thrown. Same human action set, so the same file
+    ('victim_held', 'Soldier held by the trunk', ('exact', ('victim_held',))),
+    ('victim_held_walk', 'Soldier held, elephant walking', ('exact', ('victim_held_walk',))),
+    ('victim_held_run', 'Soldier held, elephant running', ('exact', ('victim_held_run',))),
+    ('victim_fly', 'Soldier flying',          ('exact', ('victim_fly',))),
 ]
 
 

@@ -31,7 +31,7 @@
 -->
 <NPCCharacters>
 
-	<!-- two per javelin howdah, one in the pike howdah: four stacks of javelins -->
+	<!-- two per javelin howdah, one in each of the two shared ones: four stacks of javelins -->
 	<NPCCharacter
 		id="we_howdah_javelineer"
 		default_group="Ranged"
@@ -100,7 +100,8 @@
 		</Equipments>
 	</NPCCharacter>
 
-	<!-- one in the pike howdah: a pike, for riders and anyone who closes in -->
+	<!-- in no howdah since 2026-12-25: his pike reached nobody from up there. Kept for
+	     howdah_crews.xml files that still name him. -->
 	<NPCCharacter
 		id="we_howdah_pikeman"
 		default_group="Infantry"

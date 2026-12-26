@@ -8,21 +8,16 @@ using TaleWorlds.MountAndBlade;
 namespace WarElephants
 {
     /// <summary>
-    /// What an elephant does to the people around it: the trunk swipe, the tusk
-    /// thrust, and the charge.
+    /// What an elephant does to the people around it: the head ram, the trunk throw
+    /// and the charge.
     ///
     /// Like ElephantKneelBehavior this is an ordinary MissionBehavior, NOT a
     /// Harmony patch. It watches every war elephant each tick and registers blows
     /// on the agents it reaches, so nothing native is replaced or rerouted.
     ///
-    /// ATTACKS. Pressing space at a standstill plays act_horse_rear, which
-    /// as_elephant binds to war_elephant_attack_stomp. Despite its name that clip
-    /// is a TRUNK SWIPE: measured from the exported FBX, the trunk winds back and
-    /// to one side for frames 0-15, then whips forward and across, its tip 4.25 m
-    /// ahead of the elephant's origin at frame 21 of 55, while the front feet
-    /// never lift more than 7 cm. act_horse_kick plays the tusk thrust, whose head
-    /// dips and then drives up and forward around frames 15-24 of 54. The hit
-    /// windows below follow those measurements, not the clip names.
+    /// ATTACKS (user, 2026-12-25: two of them, standing or moving). Space is the head ram
+    /// and Q the grab and throw: Attacks.cs, Specials.cs and Moves.cs. The game's own rear
+    /// and kick play the ram's clip too, and count as it.
     ///
     ///     everyone within AttackRadius of the head, in the half circle IN FRONT
     ///     of it, is struck once per swing, thrown back and knocked down
@@ -70,7 +65,7 @@ namespace WarElephants
         private const string ElephantMonsterId = "war_elephant";
 
         // ---- attacks --------------------------------------------------------
-        /// <summary>Reach of a swipe or thrust, from the head, in metres.</summary>
+        /// <summary>Reach of the ram, from the head, in metres.</summary>
         public const float AttackRadius = 2.0f;
 
         /// <summary>
@@ -78,14 +73,6 @@ namespace WarElephants
         /// is. Roughly a human's body capsule radius (0.37).
         /// </summary>
         private const float VictimBodyRadius = 0.35f;
-
-        public const int AttackDamage = 55;
-
-        // fractions of each clip, measured from the exported animations
-        private const float SwipeWindowStart = 0.30f;   // trunk comes through the front
-        private const float SwipeWindowEnd = 0.52f;
-        private const float ThrustWindowStart = 0.24f;  // head drives up and forward
-        private const float ThrustWindowEnd = 0.46f;
 
         // ---- charge ---------------------------------------------------------
         /// <summary>Forward speed, m/s, above which the elephant crushes what it meets.</summary>
@@ -126,7 +113,7 @@ namespace WarElephants
         /// Harnesses with horns: an elephant wearing one is an elephant killer (the user,
         /// 2026-09-15). Against another war elephant its charge does HornedChargeVsElephant
         /// times the damage, applied after the cap and momentum so it counts under RBM too,
-        /// and its swipes, thrusts and running attacks HornedAttackVsElephant times.
+        /// and its rams HornedAttackVsElephant times.
         /// </summary>
         private static readonly HashSet<string> HornedHarnesses =
             new HashSet<string>(StringComparer.Ordinal) { "war_elephant_lamellar_armour" };
@@ -141,7 +128,7 @@ namespace WarElephants
             return harness != null && HornedHarnesses.Contains(harness.StringId);
         }
 
-        private ActionIndexCache _swipeHorse, _swipeElephant, _thrustHorse, _thrustElephant;
+        private ActionIndexCache _rearHorse, _rearElephant, _kickHorse, _kickElephant;
         private bool _resolved;
 
         // per elephant: the agents already struck by the swing in progress
@@ -214,14 +201,16 @@ namespace WarElephants
             _resolved = true;
             try
             {
-                _swipeHorse = ActionIndexCache.Create("act_horse_rear");
-                _swipeElephant = ActionIndexCache.Create("act_elephant_rear");
-                _thrustHorse = ActionIndexCache.Create("act_horse_kick");
-                _thrustElephant = ActionIndexCache.Create("act_elephant_kick");
-                _attackRun = ActionIndexCache.Create("act_elephant_attack_running");
-                Log.Write("combat actions resolved: rear=" + _swipeHorse.Index + "/"
-                          + _swipeElephant.Index + " kick=" + _thrustHorse.Index + "/"
-                          + _thrustElephant.Index + " running attack=" + _attackRun.Index);
+                _rearHorse = ActionIndexCache.Create("act_horse_rear");
+                _rearElephant = ActionIndexCache.Create("act_elephant_rear");
+                _kickHorse = ActionIndexCache.Create("act_horse_kick");
+                _kickElephant = ActionIndexCache.Create("act_elephant_kick");
+                Log.Write("combat actions resolved: rear=" + _rearHorse.Index + "/"
+                          + _rearElephant.Index + " kick=" + _kickHorse.Index + "/"
+                          + _kickElephant.Index);
+                ResolveSpecials();
+                ResolveMoves();
+                ResolveStabs();
             }
             catch (Exception ex)
             {
@@ -234,6 +223,8 @@ namespace WarElephants
             return a != null && a.IsActive() && a.Monster != null
                    && a.Monster.StringId == ElephantMonsterId;
         }
+
+        private int _tickErrors;
 
         // the elephants found this tick; see OnMissionTick
         private readonly List<Agent> _elephants = new List<Agent>();
@@ -315,16 +306,40 @@ namespace WarElephants
                     TickState(elephant, now, dt);
                     TickSteps(elephant, now);
                     TickPlayerAttack(elephant);
+                    TickPlayerSpecials(elephant);
                     TickAiAttack(elephant, now);
                     CheckAttackHeld(elephant, now);
+                    TickMove(elephant, now, dt);
+                    TickStab(elephant, now);
+                    if (!IsOurElephant(elephant))
+                    {
+                        continue;                       // its rider has just killed it
+                    }
+                    FollowRider(elephant, now);
                     TickAttack(elephant);
-                    TickCharge(elephant, now);
+                    TickRamStructure(elephant);
+                    TickGrab(elephant, now);
+                    if (IsOurElephant(elephant))        // its own attack may have got it killed
+                    {
+                        TickCharge(elephant, now);
+                    }
                 }
                 catch (Exception ex)
                 {
-                    Log.Write("combat tick failed for " + elephant.Name + ": " + ex.Message);
+                    // blows go through reflection, which wraps what was really thrown
+                    Exception real = ex is TargetInvocationException && ex.InnerException != null
+                        ? ex.InnerException : ex;
+                    Log.Write("combat tick failed for " + elephant.Name + ": " + real.GetType().Name + ": "
+                              + real.Message + (_tickErrors++ < 5 ? Environment.NewLine + real.StackTrace : ""));
                 }
             }
+            TickHolds(now, dt);
+            TickFlights(now, dt);
+            TickWounds(now);
+            TickGore(now, dt);
+            TickCorpses(now);
+            DropStaleStabs();
+            DropStaleMoves();
             ForgetGoneElephants();
             TickSounds();
         }
@@ -334,26 +349,21 @@ namespace WarElephants
 
         private void TickAttack(Agent elephant)
         {
-            int action = elephant.GetCurrentAction(0).Index;
+            float progress;
+            int action = CurrentMove(elephant, out progress);
             float start, end;
             string kind;
-            if (action == _swipeHorse.Index || action == _swipeElephant.Index)
+            if (IsRam(action))
             {
-                start = SwipeWindowStart;
-                end = SwipeWindowEnd;
-                kind = "swipe";
+                start = RamWindowStart;
+                end = RamWindowEnd;
+                kind = "head ram";
             }
-            else if (action == _thrustHorse.Index || action == _thrustElephant.Index)
+            else if (IsThrow(action))
             {
-                start = ThrustWindowStart;
-                end = ThrustWindowEnd;
-                kind = "thrust";
-            }
-            else if (_attackRun.Index >= 0 && action == _attackRun.Index)
-            {
-                start = RunAttackWindowStart;
-                end = RunAttackWindowEnd;
-                kind = "running attack";
+                start = float.MaxValue;                 // strikes nobody itself: see TickGrab
+                end = float.MaxValue;
+                kind = "trunk throw";
             }
             else
             {
@@ -363,13 +373,12 @@ namespace WarElephants
                 return;
             }
 
-            // a new swing: the trumpet, however it was started (Space, the AI, the game's rear)
+            // a new swing: the trumpet, however it was started
             if (_soundedSwing.Add(elephant.Index))
             {
                 PlayTrumpet(elephant, false, kind);
             }
 
-            float progress = elephant.GetCurrentActionProgress(0);
             if (progress < start || progress > end)
             {
                 return;
@@ -413,16 +422,18 @@ namespace WarElephants
                 {
                     flags |= BlowFlags.CanDismount;
                 }
-                int damage = action == _attackRun.Index ? RunAttackDamage : AttackDamage;
+                int damage = RamDamage;
                 bool horns = IsOurElephant(victim) && IsHorned(elephant);
                 if (horns)
                 {
                     damage = (int)Math.Round(damage * HornedAttackVsElephant);
                 }
                 int dealt = _damaging ? damage : 0;
+                // before the blow, as the charge does: if anything in the game's or another mod's
+                // blow handling throws, he must not be struck again on every tick of the swing
+                struck.Add(victim.Index);
                 Hit(elephant, victim, dealt, damage, away.ToVec3(0.35f).NormalizedCopy(),
                     flags, 0f);
-                struck.Add(victim.Index);
                 Note(horns ? kind + " (horns x" + HornedAttackVsElephant + ")" : kind,
                      elephant, victim, dealt, 0f, -1f);
             }
@@ -594,6 +605,8 @@ namespace WarElephants
                    // is on ground positions, and a mahout sits forward on his elephant's
                    // neck, so it caught men 3 m up while missing their elephants
                    && !IsOurElephant(victim.MountAgent)
+                   // nor the man in a trunk, or flying from one
+                   && !IsHeld(victim)
                    // elephants on the same side never hurt each other; enemies still collide
                    && !(IsOurElephant(victim) && SameSide(elephant, victim))
                    // never children or teenagers, in any scene

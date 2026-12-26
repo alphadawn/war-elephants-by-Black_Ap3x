@@ -171,6 +171,8 @@ namespace WarElephants
             ElephantSiegeMountPatch.Apply();
             // a howdah crewman is detached from the tower before the engine is told he died
             ElephantCrewDeathPatch.Apply();
+            // the player gets on and off an elephant only while it kneels
+            ElephantMountPatch.Apply();
         }
 
         /// <summary>SandBox.dll is guaranteed loaded here (Siege Horses uses the same hook, for the

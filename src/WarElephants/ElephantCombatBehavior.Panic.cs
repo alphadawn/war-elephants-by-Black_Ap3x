@@ -158,6 +158,7 @@ namespace WarElephants
         private readonly List<int> _gone = new List<int>();
         private int _weaponHitsLogged;
         private bool _noControllerLogged;
+        private float _nextJumpHint;
 
         /// <summary>
         /// The running mission's instance, for the pike check in ElephantSelfDamagePatch. Set
@@ -252,10 +253,14 @@ namespace WarElephants
             ApplySpeedLimit(elephant, s, now);
         }
 
-        private static void ApplySpeedLimit(Agent elephant, ElephantState s, float now)
+        private void ApplySpeedLimit(Agent elephant, ElephantState s, float now)
         {
             float limit = s.Slow;
-            if (s.Panicking)
+            if (IsDying(elephant))
+            {
+                limit = CrashSlide(elephant);
+            }
+            else if (s.Panicking)
             {
                 float calmingFrom = s.PanicEnd - (s.PanicEnd - s.PanicStart) * PanicCalmingShare;
                 if (now > calmingFrom)
@@ -312,6 +317,11 @@ namespace WarElephants
 
         public override void OnRemoveBehavior()
         {
+            _holds.Clear();
+            _flights.Clear();
+            _stabs.Clear();
+            _wounds.Clear();
+            ForgetGore();
             try
             {
                 ReleaseAllSounds();
@@ -478,11 +488,20 @@ namespace WarElephants
             base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
             try
             {
+                if (affectedAgent != null)
+                {
+                    WoundedLeaves(affectedAgent);
+                    CountForTusks(affectedAgent, affectorAgent, agentState, blow);
+                }
                 // an elephant dying: its death call (IsOurElephant needs it active, it is not)
                 if (affectedAgent != null && agentState == AgentState.Killed && affectedAgent.Monster != null
                     && string.Equals(affectedAgent.Monster.StringId, ElephantMonsterId, StringComparison.Ordinal))
                 {
-                    PlayDeathSound(affectedAgent);
+                    if (!IsDying(affectedAgent))        // else it was heard as its legs gave way
+                    {
+                        PlayDeathSound(affectedAgent);
+                    }
+                    WatchCorpse(affectedAgent);
                 }
                 if (affectedAgent == null
                     || (agentState != AgentState.Killed && agentState != AgentState.Unconscious))
@@ -547,10 +566,12 @@ namespace WarElephants
             s.NextProgressLog = now + 2f;
             Log.Write("PANIC: " + elephant.Name + ": " + why + ". For " + seconds.ToString("0")
                       + " s (" + who + ")");
-            if (rider != null && ReferenceEquals(rider, Mission.MainAgent) && rider.IsPlayerControlled)
+            if (rider != null && ReferenceEquals(rider, Mission.MainAgent) && rider.IsPlayerControlled
+                && !IsBeingStabbed(elephant))
             {
-                TellPlayer("Your elephant panics! You have lost control of it. Press "
-                           + DismountKeyName() + " to jump off.", true);
+                TellPlayer("Your elephant panics! You have lost control of it. "
+                           + (CanStab(rider) ? "Hold " + StabKeyName() + " to stab it to death."
+                                             : "Press " + DismountKeyName() + " to jump off."), true);
             }
             PlayHitScream(elephant, "panic");           // it screams, then trumpets
             PlayTrumpet(elephant, true, "panic");
@@ -715,7 +736,8 @@ namespace WarElephants
 
         private void TickPanic(Agent elephant, ElephantState s, float now)
         {
-            if (now >= s.PanicEnd)
+            bool dying = IsDying(elephant);
+            if (now >= s.PanicEnd && !dying)
             {
                 EndPanic(elephant, s, "calmed down after " + (now - s.PanicStart).ToString("0") + " s");
                 return;
@@ -731,7 +753,7 @@ namespace WarElephants
             // exactly when many riders die and leave many elephants panicking riderless for
             // 120 s and running to the map edge.
             if ((now >= s.LegEnd || !Inside(elephant.Position.AsVec2 + Forward(elephant) * 12f))
-                && now >= s.NextLegAt)
+                && now >= s.NextLegAt && !dying)        // a crashing one runs straight on
             {
                 NewLeg(elephant, s, now, Vec2.Zero);
             }
@@ -744,12 +766,25 @@ namespace WarElephants
             if (playerRides && s.Jumper == null)
             {
                 SetPlayerControl(false, s);
-                if (DismountPressed())
+                if (DismountPressed() && !dying)
                 {
-                    JumpOff(elephant, rider, s, now);
-                    GiveBackPlayer(s, "the player jumped off");
-                    SetPlayerControl(true, s);          // his keys back the same tick he lands
-                    return;
+                    if (CanStab(rider))
+                    {
+                        // no jumping off a running elephant (the user, 2026-12-25): it is killed instead
+                        if (now >= _nextJumpHint)
+                        {
+                            _nextJumpHint = now + 3f;
+                            TellPlayer("You cannot get off while it panics. Hold " + StabKeyName()
+                                       + " to stab it to death.", true);
+                        }
+                    }
+                    else
+                    {
+                        JumpOff(elephant, rider, s, now);
+                        GiveBackPlayer(s, "the player jumped off");
+                        SetPlayerControl(true, s);      // his keys back the same tick he lands
+                        return;
+                    }
                 }
                 if (TakeOverPlayer(rider, s))
                 {
@@ -866,7 +901,7 @@ namespace WarElephants
         /// The pop-up in the middle of the screen (the one the game uses for "your troops are
         /// retreating") and the same line in the message log, red for losing control.
         /// </summary>
-        private static void TellPlayer(string text, bool alarm)
+        internal static void TellPlayer(string text, bool alarm)
         {
             try
             {

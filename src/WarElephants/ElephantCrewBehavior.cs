@@ -94,10 +94,31 @@ namespace WarElephants
     ///
     ///     floor = elephant.Frame  x  spine bone (this frame)  x  FloorOnSpine
     ///
-    /// THEY FIGHT LIKE DETACHED MEN. The crew belong to no formation, and a
-    /// formation is what normally gives each soldier his AI behaviour weights; they
-    /// get HumanAIComponent.BehaviorValueSet.DefaultDetached, the set native gives
-    /// soldiers taken out of their formation to man a machine.
+    /// THEY SHOOT FIRST (2026-12-25). The crew belong to no formation while aboard, and a formation is
+    /// what normally sets a soldier's AI weights. They used to get BehaviorValueSet.DefaultDetached,
+    /// the set for soldiers manning a machine, which rates shooting at 0.02-0.04 against 2-5 for an
+    /// ordinary soldier. ShootFirst now gives them weights of their own.
+    ///
+    /// ORDERS. They obey the hold fire / fire at will order of the elephant's formation (OrderSource).
+    ///
+    /// FLEEING. The battle counts a side as retreating only when EVERY man of it IsRunningAway, and men
+    /// in a tower never run. So they count as running whenever their mahout does, or, without one,
+    /// when all the rest of their side does (IsFleeing), and they leave the field with the elephant.
+    /// Aboard they do not panic by themselves, for there is nowhere to go. Off the elephant they get
+    /// their CanRetreat back, join a formation of their side and are ordinary soldiers.
+    ///
+    /// AN ENEMY ON THE ELEPHANT: they get off, and no new crew is made for him.
+    ///
+    /// ONE STEP AHEAD. The engine moves a pinned man after our tick, by when the elephant has gone on:
+    /// at 8 m/s he trailed it by 13 cm at 60 frames a second, and more in a ram. The floor is now put
+    /// where the elephant will be (its last step again), and whether a man is through a wall is judged
+    /// against the floor he was given as well as the one there is now. The walls that leaked, back and
+    /// sides, are three deep.
+    ///
+    /// COVER. The tower is an item mesh, so arrows fly through it. Covers() works out whether a missile
+    /// that hit a crewman crossed the wood on its way, and ElephantCrewDeathPatch drops the hit if so.
+    ///
+    /// AMMUNITION. A man down to his last few javelins or arrows finds another one now and then.
     ///
     /// WHO THEY ARE. Extras that come with the howdah, not troops from the party:
     /// CrewAgentOrigin reports the rider's party, so the scoreboard and every
@@ -111,7 +132,7 @@ namespace WarElephants
     ///
     /// Crew spawn only in a fight (the same test ElephantCombatBehavior uses: never
     /// in villages or towns), only for an elephant that has a rider (the rider's
-    /// team and party are theirs), and are never hit by the elephant's own swipe or
+    /// team and party are theirs), and are never hit by the elephant's own attacks or
     /// charge. When the elephant goes down they are unpinned, the deck, floor and
     /// walls go, and they drop and fight on foot.
     /// </summary>
@@ -139,6 +160,9 @@ namespace WarElephants
         private const float DeckHalfSize = 0.30f;
         /// <summary>Half the solid floor: past the walls, so there is floor under every step.</summary>
         private const float FloorQuadHalfSize = 0.85f;
+        /// <summary>The same to the back and sides, under the second and third walls there.</summary>
+        private const float FloorQuadFar = 1.15f;
+        private const float WallGap = 0.14f;
         /// <summary>
         /// A man's centre this far out (on either axis) is at or through a wall --
         /// inside, it cannot pass 0.31 -- and he is put back inside.
@@ -157,6 +181,24 @@ namespace WarElephants
         /// <summary>A metre below the floor, or off the solid floor, a man has fallen.</summary>
         private const float FallenHeight = 1.0f;
         private const float FallenDistance = 1.2f;
+
+        /// <summary>The floor is put at most this far ahead of the elephant, metres.</summary>
+        private const float MaxLead = 0.5f;
+        /// <summary>
+        /// When the elephant lies down the tower leans about 37 degrees to one side. Men stand
+        /// upright, so they belong at its low side: from LeanStart on the floor moves over there,
+        /// by LowSide metres at LeanFull.
+        /// </summary>
+        private const float LeanStart = 15f, LeanFull = 35f, LowSide = 0.35f;
+        /// <summary>The top of the tower's wood above its floor, for cover.</summary>
+        private const float RimHeight = 1.07f;
+        private const float WoodHalfSize = 0.72f;
+
+        /// <summary>With fewer shots than this left a man finds another now and then.</summary>
+        private const int LowAmmo = 5;
+        private const float ArrowEvery = 5f, JavelinEvery = 9f;
+        private const float MoraleAboard = 20f;
+        private const float ThinkEvery = 0.5f;
 
         /// <summary>The plank bridge's own body flags in War Sails: AgentOnly | HasSteps | Moveable | TwoSided.</summary>
         private const BodyFlags FloorFlags = BodyFlags.AgentOnly | BodyFlags.HasSteps
@@ -230,8 +272,8 @@ namespace WarElephants
                     new CrewSpec("aserai_archer", "longbow_recurve_desert_bow", "barbed_arrows", "barbed_arrows", "aserai_sword_3_t3"),
                     new CrewSpec("aserai_archer", "longbow_recurve_desert_bow", "barbed_arrows", "barbed_arrows", "aserai_sword_3_t3") } },
                 { "war_elephant_howdah_pike", new List<CrewSpec> {
-                    new CrewSpec("aserai_infantry", "simple_pike_t2"),
-                    new CrewSpec("aserai_footman", javelins, javelins, javelins, javelins) } },
+                    new CrewSpec("aserai_footman", javelins, javelins, javelins, javelins),
+                    new CrewSpec("aserai_archer", "longbow_recurve_desert_bow", "barbed_arrows", "barbed_arrows", "aserai_sword_3_t3") } },
             };
         }
 
@@ -253,6 +295,10 @@ namespace WarElephants
             public int Ammo = -1;
             public int Throws;
             public int Aborts;
+            public AgentFlag Flags;                     // his own, before we took two away
+            public bool Fading;
+            public float NextAmmo;
+            public int AmmoFound;
         }
 
         private sealed class Howdah
@@ -262,6 +308,16 @@ namespace WarElephants
             public GameEntity Deck;                     // carries the walkable navmesh quad
             public GameEntity Floor;                    // carries the solid, agent-only floor
             public GameEntity Walls;                    // carries the solid, agent-only walls
+            public MatrixFrame Now;                     // the floor under the elephant as it is
+            public MatrixFrame Given;                   // where the anchor was last put, a step ahead
+            public bool Moved;                          // Now is from an earlier tick
+            public Team Team;                           // the crew's side
+            public bool ElephantGone;                   // left the field, not killed: so do they
+            public bool Deleted;                        // the engine's elephant no longer exists
+            public bool Fleeing;
+            public FiringOrder.RangedWeaponUsageOrderEnum Firing = FiringOrder.RangedWeaponUsageOrderEnum.FireAtWill;
+            public float NextThink;
+            public int Blocked;                         // missiles the wood stopped
             public bool WallsSolid = true;              // off only while someone is being lifted
             public int DeckId = -1;
             public readonly List<int> DeckGroups = new List<int>();
@@ -277,28 +333,36 @@ namespace WarElephants
         }
 
         private Dictionary<string, List<CrewSpec>> _crews;      // read at the first fight of the mission
-        private readonly Dictionary<int, Howdah> _howdahs = new Dictionary<int, Howdah>();
-        private readonly HashSet<int> _noCrew = new HashSet<int>();
+        private readonly Dictionary<Agent, Howdah> _howdahs = new Dictionary<Agent, Howdah>();
+        // the elephants themselves, not their Agent.Index, which another one may get later
+        private readonly HashSet<Agent> _noCrew = new HashSet<Agent>();
         private readonly HashSet<Agent> _crew = new HashSet<Agent>();
         private readonly List<Agent> _found = new List<Agent>();
-        private readonly List<int> _gone = new List<int>();
+        private readonly List<Agent> _gone = new List<Agent>();
         private int _reports;
         private int _notes;
         private int _stageNotes;
 
         // The solid bodies' corners and triangles, pinned for the engine as War
-        // Sails pins its plank's; shared by every howdah, freed with the mission.
-        private readonly Vec3[] _floorVertices = Quads(
-            Quad(-FloorQuadHalfSize, -FloorQuadHalfSize, 0f, FloorQuadHalfSize, -FloorQuadHalfSize, 0f,
-                 FloorQuadHalfSize, FloorQuadHalfSize, 0f, -FloorQuadHalfSize, FloorQuadHalfSize, 0f));
-        private readonly Vec3[] _wallVertices = Quads(
-            Wall(-WallHalfSize, WallHalfSize, WallHalfSize, WallHalfSize),       // front
-            Wall(-WallHalfSize, -WallHalfSize, WallHalfSize, -WallHalfSize),     // back
-            Wall(-WallHalfSize, -WallHalfSize, -WallHalfSize, WallHalfSize),     // left
-            Wall(WallHalfSize, -WallHalfSize, WallHalfSize, WallHalfSize));      // right
-        private readonly int[] _floorIndices = QuadIndices(1);
-        private readonly int[] _wallIndices = QuadIndices(4);
-        private GCHandle _floorVerticesPin, _floorIndicesPin, _wallVerticesPin, _wallIndicesPin;
+        // Sails pins its plank's; shared by every howdah.
+        //
+        // STATIC, AND NEVER FREED (2026-12-25). They used to be freed in OnRemoveBehavior, but a
+        // howdah whose elephant is still alive when the battle ends keeps its floor and walls until
+        // the scene itself goes, so the engine could still hold the address of an array the garbage
+        // collector was by then free to move. War Sails frees its plank's only after removing the
+        // entity. These are 44 corners and 66 indices, the same for every howdah: one copy, pinned
+        // for as long as the game runs, costs nothing and cannot dangle.
+        private static readonly Vec3[] _floorVertices = Quads(
+            Quad(-FloorQuadFar, -FloorQuadFar, 0f, FloorQuadFar, -FloorQuadFar, 0f,
+                 FloorQuadFar, FloorQuadHalfSize, 0f, -FloorQuadFar, FloorQuadHalfSize, 0f));
+        private static readonly Vec3[] _wallVertices = Quads(
+            Wall(-WallHalfSize, WallHalfSize, WallHalfSize, WallHalfSize),       // front, the mahout's side: one
+            BackWall(0), BackWall(1), BackWall(2),
+            SideWall(-1, 0), SideWall(-1, 1), SideWall(-1, 2),
+            SideWall(1, 0), SideWall(1, 1), SideWall(1, 2));
+        private static readonly int[] _floorIndices = QuadIndices(1);
+        private static readonly int[] _wallIndices = QuadIndices(10);
+        private static GCHandle _floorVerticesPin, _floorIndicesPin, _wallVerticesPin, _wallIndicesPin;
 
         private static Vec3[] Quad(float x0, float y0, float z0, float x1, float y1, float z1,
                                    float x2, float y2, float z2, float x3, float y3, float z3)
@@ -310,6 +374,18 @@ namespace WarElephants
         private static Vec3[] Wall(float xa, float ya, float xb, float yb)
         {
             return Quad(xa, ya, -0.05f, xb, yb, -0.05f, xb, yb, WallHeight, xa, ya, WallHeight);
+        }
+
+        private static Vec3[] BackWall(int layer)
+        {
+            float y = -WallHalfSize - layer * WallGap;
+            return Wall(-WallHalfSize - layer * WallGap, y, WallHalfSize + layer * WallGap, y);
+        }
+
+        private static Vec3[] SideWall(int side, int layer)
+        {
+            float x = side * (WallHalfSize + layer * WallGap);
+            return Wall(x, -WallHalfSize - layer * WallGap, x, WallHalfSize);
         }
 
         private static Vec3[] Quads(params Vec3[][] quads)
@@ -343,7 +419,7 @@ namespace WarElephants
             Current = this;
         }
 
-        /// <summary>Is this agent howdah crew? The elephant's swipe and charge skip them.</summary>
+        /// <summary>Is this agent howdah crew? The elephants' attacks and charges skip them.</summary>
         internal static bool IsCrew(Agent a)
         {
             ElephantCrewBehavior c = Current;
@@ -361,21 +437,57 @@ namespace WarElephants
             // the scene goes with the mission: its entities are not removed one by one
             _howdahs.Clear();
             _crew.Clear();
-            FreePin(ref _floorVerticesPin);
-            FreePin(ref _floorIndicesPin);
-            FreePin(ref _wallVerticesPin);
-            FreePin(ref _wallIndicesPin);
             if (ReferenceEquals(Current, this))
             {
                 Current = null;
             }
         }
 
-        private static void FreePin(ref GCHandle pin)
+        /// <summary>
+        /// The engine has deleted an agent (a corpse cleared away), and its native memory with it.
+        /// A crewman must be forgotten HERE (2026-12-25): Release detaches everyone who was ever
+        /// aboard, corpses included, and the C# Agent keeps its old native pointer after deletion
+        /// (it is only zeroed when the mission clears), so detaching a deleted one wrote into
+        /// memory the engine had already freed or given to somebody else. He was detached when he
+        /// died (OnCrewmanDying), so there is nothing left to undo.
+        /// </summary>
+        public override void OnAgentDeleted(Agent affectedAgent)
         {
-            if (pin.IsAllocated)
+            base.OnAgentDeleted(affectedAgent);
+            try
             {
-                pin.Free();
+                if (affectedAgent == null)
+                {
+                    return;
+                }
+                _crew.Remove(affectedAgent);
+                _noCrew.Remove(affectedAgent);
+                foreach (Howdah h in _howdahs.Values)
+                {
+                    if (ReferenceEquals(h.Elephant, affectedAgent))
+                    {
+                        h.Deleted = true;               // not to be asked anything any more
+                    }
+                    h.EverAboard.Remove(affectedAgent);
+                    h.Crew.RemoveAll(b => ReferenceEquals(b.Agent, affectedAgent));
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write("crew: forgetting a deleted agent failed: " + ex.Message);
+            }
+        }
+
+        /// <summary>An elephant that fled off the map takes its crew along; a dead one does not.</summary>
+        public override void OnAgentRemoved(Agent affectedAgent, Agent affectorAgent, AgentState agentState,
+                                            KillingBlow blow)
+        {
+            base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
+            Howdah h;
+            if (affectedAgent != null && agentState != AgentState.Killed && agentState != AgentState.Unconscious
+                && _howdahs.TryGetValue(affectedAgent, out h))
+            {
+                h.ElephantGone = true;
             }
         }
 
@@ -395,7 +507,10 @@ namespace WarElephants
             // nothing thrown here may reach the game (see ElephantCombatBehavior)
             try
             {
-                TickAll();
+                if (dt > 0f)
+                {
+                    TickAll();
+                }
             }
             catch (Exception ex)
             {
@@ -415,7 +530,7 @@ namespace WarElephants
                 _found.Clear();
                 foreach (Agent a in Mission.Agents)
                 {
-                    if (IsOurElephant(a) && !_howdahs.ContainsKey(a.Index) && !_noCrew.Contains(a.Index))
+                    if (IsOurElephant(a) && !_howdahs.ContainsKey(a) && !_noCrew.Contains(a))
                     {
                         _found.Add(a);
                     }
@@ -428,7 +543,7 @@ namespace WarElephants
                     }
                     catch (Exception ex)
                     {
-                        _noCrew.Add(elephant.Index);            // do not retry every tick
+                        _noCrew.Add(elephant);                  // do not retry every tick
                         Log.Write("crew spawn failed for " + elephant.Name + ": " + ex.GetType().Name
                                   + ": " + ex.Message);
                     }
@@ -436,9 +551,9 @@ namespace WarElephants
             }
 
             _gone.Clear();
-            foreach (KeyValuePair<int, Howdah> kv in _howdahs)
+            foreach (KeyValuePair<Agent, Howdah> kv in _howdahs)
             {
-                if (!IsOurElephant(kv.Value.Elephant))
+                if (kv.Value.Deleted || !IsOurElephant(kv.Value.Elephant) || Captured(kv.Value))
                 {
                     _gone.Add(kv.Key);
                     continue;
@@ -452,11 +567,27 @@ namespace WarElephants
                     Log.Write("crew hold failed: " + ex.GetType().Name + ": " + ex.Message);
                 }
             }
-            foreach (int key in _gone)
+            foreach (Agent key in _gone)
             {
-                Release(_howdahs[key], "the elephant is down");
+                Howdah h = _howdahs[key];
                 _howdahs.Remove(key);
+                if (h.Deleted || !IsOurElephant(h.Elephant))
+                {
+                    Release(h, h.ElephantGone ? "the elephant left the field" : "the elephant is down", false);
+                }
+                else
+                {
+                    _noCrew.Add(key);                           // no new crew for the enemy
+                    Release(h, "an enemy has the elephant", true);
+                }
             }
+        }
+
+        private static bool Captured(Howdah h)
+        {
+            Agent rider = h.Elephant.RiderAgent;
+            return rider != null && rider.IsActive() && rider.Team != null && h.Team != null
+                   && rider.Team.IsEnemyOf(h.Team);
         }
 
         // ---------------------------------------------------------------------
@@ -572,7 +703,7 @@ namespace WarElephants
             List<CrewSpec> crew;
             if (harness == null || !_crews.TryGetValue(harness.StringId, out crew))
             {
-                _noCrew.Add(elephant.Index);                    // plain howdah, or none
+                _noCrew.Add(elephant);                          // plain howdah, or none
                 return;
             }
             Agent rider = elephant.RiderAgent;
@@ -592,17 +723,22 @@ namespace WarElephants
                                ref _floorVerticesPin, ref _floorIndicesPin);
             h.Walls = MakeBody("walls", anchor, _wallVertices, _wallIndices, WallFlags,
                                ref _wallVerticesPin, ref _wallIndicesPin);
-            _howdahs[elephant.Index] = h;
+            h.Now = anchor;
+            h.Given = anchor;
+            h.Team = rider.Team;
+            _howdahs[elephant] = h;
 
             for (int i = 0; i < crew.Count && i < Spots.Length; i++)
             {
-                Agent a = Spawn(crew[i], Spots[i], rider, anchor);
+                AgentFlag flags;
+                Agent a = Spawn(crew[i], Spots[i], rider, anchor, out flags);
                 if (a == null)
                 {
                     continue;
                 }
                 Aboard b = new Aboard();
                 b.Agent = a;
+                b.Flags = flags;
                 b.Spot = Spots[i];
                 b.Tag = "man " + (i + 1);
                 b.GravityWhenAboard = h.Floor != null;      // no solid floor: gravity would drop him
@@ -725,8 +861,9 @@ namespace WarElephants
             return deck;
         }
 
-        private Agent Spawn(CrewSpec c, Vec2 spotXY, Agent rider, MatrixFrame anchor)
+        private Agent Spawn(CrewSpec c, Vec2 spotXY, Agent rider, MatrixFrame anchor, out AgentFlag flags)
         {
+            flags = default(AgentFlag);
             BasicCharacterObject troop = MBObjectManager.Instance.GetObject<BasicCharacterObject>(c.TroopId);
             if (troop == null)
             {
@@ -796,12 +933,16 @@ namespace WarElephants
             {
                 return null;
             }
-            // no climbing onto horses from up there, and nowhere to run
-            a.SetAgentFlags(a.GetAgentFlags() & ~(AgentFlag.CanRide | AgentFlag.CanRetreat));
+            // no climbing onto horses from up there, and nowhere to run: until he is off (SetFree)
+            flags = a.GetAgentFlags();
+            a.SetAgentFlags(flags & ~(AgentFlag.CanRide | AgentFlag.CanRetreat));
             a.SetFiringOrder(FiringOrder.RangedWeaponUsageOrderEnum.FireAtWill);
             a.SetWatchState(Agent.WatchState.Alarmed);
-            // no formation: give them the behaviour native gives detached soldiers
-            a.SetBehaviorValueSet(HumanAIComponent.BehaviorValueSet.DefaultDetached);
+            ShootFirst(a);
+            if (a.HumanAIComponent != null)
+            {
+                a.HumanAIComponent.ForceDisablePickUpForAgent();    // no walking off after a javelin on the ground
+            }
             return a;
         }
 
@@ -810,7 +951,23 @@ namespace WarElephants
 
         private void HoldCrew(Howdah h)
         {
-            MatrixFrame anchor = Upright(FloorFrame(h.Elephant));
+            MatrixFrame current = Upright(FloorFrame(h.Elephant));
+            MatrixFrame given = h.Given;                        // what the men were pinned to since
+            Vec3 step = h.Moved ? current.origin - h.Now.origin : Vec3.Zero;
+            float length = step.Length;
+            if (length > 2f)
+            {
+                step = Vec3.Zero;                               // moved by a script, not by walking
+            }
+            else if (length > MaxLead)
+            {
+                step *= MaxLead / length;
+            }
+            h.Now = current;
+            h.Moved = true;
+            MatrixFrame anchor = current;
+            anchor.origin += step;                              // a step ahead: see the class comment
+            h.Given = anchor;
             h.Anchor.SetGlobalFrame(ref anchor, false);
             if (h.Deck != null && h.DeckGroups.Count > 0)
             {
@@ -829,6 +986,12 @@ namespace WarElephants
             float floorZ = anchor.origin.z + FeetAboveFloor;
             float now = Mission.CurrentTime;
             bool anyLifting = false;
+            if (now >= h.NextThink)
+            {
+                h.NextThink = now + ThinkEvery;
+                Think(h);
+            }
+            bool leaving = h.Elephant.IsFadingOut();
 
             for (int i = h.Crew.Count - 1; i >= 0; i--)
             {
@@ -840,9 +1003,21 @@ namespace WarElephants
                     h.Crew.RemoveAt(i);
                     continue;
                 }
+                if (leaving && !b.Fading)
+                {
+                    b.Fading = true;
+                    a.StartFadingOut();                         // off the map with his elephant
+                }
+                // against the floor he was given and the one there is now: whichever he is on
                 Vec3 pos = a.Position;
-                Vec3 local = anchor.TransformToLocal(ref pos);
-                float up = pos.z - floorZ;
+                Vec3 local = given.TransformToLocal(ref pos);
+                float up = pos.z - given.origin.z - FeetAboveFloor;
+                Vec3 other = current.TransformToLocal(ref pos);
+                if (Reach(other) < Reach(local))
+                {
+                    local = other;
+                    up = pos.z - current.origin.z - FeetAboveFloor;
+                }
 
                 if (b.Lifted && (up < -FallenHeight || up > FallenHeight
                                  || local.AsVec2.Length > FallenDistance))
@@ -895,7 +1070,7 @@ namespace WarElephants
                 // aboard: NOTHING steers him. SetTargetPosition on a man on a moving
                 // floor makes him walk instead of ride (test 5). The deck's edge and
                 // the solid walls keep him in; the solid floor reaches past them.
-                float reach = Math.Max(Math.Abs(local.x), Math.Abs(local.y));
+                float reach = Reach(local);
                 if (reach > b.MaxReach)
                 {
                     b.MaxReach = reach;
@@ -920,6 +1095,7 @@ namespace WarElephants
                     a.SetTargetZ(floorZ);                       // only without a solid floor
                 }
                 TrackThrow(h, b, anchor);
+                FindAmmo(b, now);
             }
 
             // the walls must never stand between a lifted man and the floor (test 7)
@@ -930,6 +1106,232 @@ namespace WarElephants
                 Note("walls " + (h.WallsSolid ? "SOLID again, everyone aboard" : "OFF while a man is lifted"));
             }
             Report(h, anchor, floorZ);
+        }
+
+        private static float Reach(Vec3 local)
+        {
+            return Math.Max(Math.Abs(local.x), Math.Abs(local.y));
+        }
+
+        // ---------------------------------------------------------------------
+        // twice a second: orders, fleeing, morale
+
+        private void Think(Howdah h)
+        {
+            FiringOrder.RangedWeaponUsageOrderEnum firing = FiringOrder.RangedWeaponUsageOrderEnum.FireAtWill;
+            Formation orders = OrderSource(h);
+            if (orders != null)
+            {
+                firing = orders.FiringOrder.OrderEnum;
+            }
+            bool fleeing = IsFleeing(h);
+            if (firing != h.Firing)
+            {
+                Note("order: " + firing);
+            }
+            if (fleeing != h.Fleeing)
+            {
+                Note(fleeing ? "their side is fleeing: they count as fleeing too" : "no longer fleeing");
+            }
+            foreach (Aboard b in h.Crew)
+            {
+                Agent a = b.Agent;
+                if (a == null || !a.IsActive())
+                {
+                    continue;
+                }
+                if (firing != h.Firing)
+                {
+                    a.SetFiringOrder(firing);
+                }
+                if (a.IsRunningAway != fleeing)
+                {
+                    SetRunningAway(a, fleeing);
+                }
+                if (a.GetMorale() < MoraleAboard)
+                {
+                    a.SetMorale(MoraleAboard);
+                }
+            }
+            h.Firing = firing;
+            h.Fleeing = fleeing;
+        }
+
+        /// <summary>
+        /// Whose hold fire order they follow: the formation of the man steering the elephant. The
+        /// player's own formation is any he happens to stand in, so for his elephant the elephants'
+        /// formation comes first, if there is one.
+        /// </summary>
+        private static Formation OrderSource(Howdah h)
+        {
+            Agent rider = h.Elephant.RiderAgent;
+            Formation own = rider != null && rider.IsActive() ? rider.Formation : null;
+            if (own != null && !rider.IsMainAgent)
+            {
+                return own;
+            }
+            Formation elephants = h.Team != null ? h.Team.GetFormation(ElephantFormationBehavior.ElephantClass) : null;
+            return elephants != null && elephants.CountOfUnits > 0 ? elephants : own;
+        }
+
+        private bool IsFleeing(Howdah h)
+        {
+            Agent rider = h.Elephant.RiderAgent;
+            if (rider != null && rider.IsActive())
+            {
+                return rider.IsRunningAway;
+            }
+            if (h.Team == null)
+            {
+                return false;
+            }
+            foreach (Agent a in Mission.Agents)
+            {
+                if (a.IsHuman && a.IsActive() && a.Team != null && !a.IsRunningAway && !_crew.Contains(a)
+                    && (ReferenceEquals(a.Team, h.Team) || a.Team.IsFriendOf(h.Team)))
+                {
+                    return false;
+                }
+            }
+            return true;                                        // everybody else has run, or is dead
+        }
+
+        private static Action<Agent, bool> _setRunningAway;
+        private static bool _setRunningAwayResolved;
+
+        /// <summary>
+        /// Agent.IsRunningAway has no public setter; this is the method the engine itself calls when an
+        /// agent starts or stops running.
+        /// </summary>
+        private static void SetRunningAway(Agent a, bool running)
+        {
+            if (!_setRunningAwayResolved)
+            {
+                _setRunningAwayResolved = true;
+                MethodInfo m = typeof(Agent).GetMethod("SetAgentAIPerformingRetreatBehavior",
+                    BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, null,
+                    new[] { typeof(bool) }, null);
+                if (m != null)
+                {
+                    _setRunningAway = (Action<Agent, bool>)Delegate.CreateDelegate(typeof(Action<Agent, bool>), m);
+                }
+                else
+                {
+                    Log.Write("crew: SetAgentAIPerformingRetreatBehavior NOT FOUND (game update?) - crews"
+                              + " cannot flee with their side");
+                }
+            }
+            if (_setRunningAway != null)
+            {
+                _setRunningAway(a, running);
+            }
+        }
+
+        /// <summary>
+        /// Shooting rated above everything at any distance; hand to hand only for someone right there.
+        /// The numbers are weights at 0 m, at the first distance and at the second.
+        /// </summary>
+        private static void ShootFirst(Agent a)
+        {
+            a.SetAIBehaviorValues(HumanAIComponent.AISimpleBehaviorKind.Melee, 2f, 3f, 0.5f, 20f, 0.1f);
+            a.SetAIBehaviorValues(HumanAIComponent.AISimpleBehaviorKind.Ranged, 8f, 7f, 8f, 20f, 8f);
+        }
+
+        /// <summary>
+        /// Before he throws or shoots his very last one: the game takes an empty javelin stack away,
+        /// and an archer without arrows draws his sword.
+        /// </summary>
+        private void FindAmmo(Aboard b, float now)
+        {
+            if (b.Ammo >= LowAmmo || b.Ammo < 0)
+            {
+                b.NextAmmo = 0f;
+                return;
+            }
+            EquipmentIndex slot = EquipmentIndex.None;
+            for (int i = 0; i < 4; i++)
+            {
+                EquipmentIndex s = (EquipmentIndex)((int)EquipmentIndex.Weapon0 + i);
+                MissionWeapon w = b.Agent.Equipment[s];
+                if (!w.IsEmpty && w.IsAnyConsumable() && w.Amount < w.ModifiedMaxAmount
+                    && (slot == EquipmentIndex.None || w.Amount > b.Agent.Equipment[slot].Amount))
+                {
+                    slot = s;
+                }
+            }
+            if (slot == EquipmentIndex.None)
+            {
+                return;
+            }
+            MissionWeapon stack = b.Agent.Equipment[slot];
+            if (b.NextAmmo <= 0f)
+            {
+                b.NextAmmo = now + (stack.IsAnyAmmo() ? ArrowEvery : JavelinEvery);
+                return;
+            }
+            if (now < b.NextAmmo)
+            {
+                return;
+            }
+            b.NextAmmo = 0f;
+            b.Agent.SetWeaponAmountInSlot(slot, (short)(stack.Amount + 1), true);
+            b.Ammo = TotalAmmo(b.Agent);
+            if (b.AmmoFound++ == 0)
+            {
+                Note(b.Tag + " " + b.Agent.Name + " is low on ammunition and finds some now and then");
+            }
+        }
+
+        /// <summary>
+        /// Did this missile cross the tower's wood before it hit him? Followed backwards from the hit
+        /// to the plane of the wall it came in by: below the rim there, the wood has it. Over the rim,
+        /// it hits, so a man is safe to the waist from far off and entirely from right below.
+        /// </summary>
+        internal static bool Covers(Agent shooter, Agent man, Vec3 hit, Vec3 velocity)
+        {
+            ElephantCrewBehavior c = Current;
+            if (c == null || man == null || !c._crew.Contains(man))
+            {
+                return false;
+            }
+            foreach (Howdah h in c._howdahs.Values)
+            {
+                Aboard b = h.Crew.Find(x => ReferenceEquals(x.Agent, man));
+                if (b == null)
+                {
+                    continue;
+                }
+                if (!b.Lifted || h.Crew.Exists(x => ReferenceEquals(x.Agent, shooter)))
+                {
+                    return false;
+                }
+                Vec3 p = h.Given.TransformToLocal(ref hit);
+                Vec3 tip = hit + velocity;
+                Vec3 v = h.Given.TransformToLocal(ref tip) - p;
+                float back = float.MaxValue;                    // seconds since it was at the wall
+                if (Math.Abs(v.x) > 0.01f)
+                {
+                    back = Math.Max(0f, (p.x * Math.Sign(v.x) + WoodHalfSize) / Math.Abs(v.x));
+                }
+                if (Math.Abs(v.y) > 0.01f)
+                {
+                    back = Math.Min(back, Math.Max(0f, (p.y * Math.Sign(v.y) + WoodHalfSize) / Math.Abs(v.y)));
+                }
+                if (back == float.MaxValue)
+                {
+                    return v.z > 0f;                            // straight up through the floor, or down
+                }
+                float height = p.z - v.z * back;
+                if (height >= RimHeight)
+                {
+                    return false;
+                }
+                h.Blocked++;
+                c.Note("the howdah's wood stopped a missile for " + man.Name + " (hit at "
+                       + p.z.ToString("0.00") + " m, crossed the wall at " + height.ToString("0.00") + " m)");
+                return true;
+            }
+            return false;
         }
 
         private static float Clamp(float v, float limit)
@@ -943,7 +1345,7 @@ namespace WarElephants
             for (int i = 0; i < 4; i++)
             {
                 MissionWeapon w = a.Equipment[(EquipmentIndex)((int)EquipmentIndex.Weapon0 + i)];
-                if (!w.IsEmpty)
+                if (!w.IsEmpty && w.IsAnyConsumable())          // a shield's Amount is its hit points
                 {
                     n += w.Amount;
                 }
@@ -1065,7 +1467,9 @@ namespace WarElephants
             _reports++;
             string line = "crew report " + (now - h.Born).ToString("0") + " s, elephant at "
                           + h.Elephant.Velocity.AsVec2.Length.ToString("0.0") + " m/s, walls "
-                          + (h.WallsSolid ? "solid" : "OFF") + ":";
+                          + (h.WallsSolid ? "solid" : "OFF") + ", floor "
+                          + ((anchor.origin - h.Now.origin).Length * 100f).ToString("0") + " cm ahead, wood stopped "
+                          + h.Blocked + (h.Fleeing ? ", FLEEING" : "") + ":";
             foreach (Aboard b in h.Crew)
             {
                 Agent a = b.Agent;
@@ -1084,8 +1488,42 @@ namespace WarElephants
             Log.Write(line);
         }
 
-        private void Release(Howdah h, string why)
+        /// <summary>
+        /// The elephant is crashing under them (ElephantCombatBehavior.Stab.cs): everyone aboard is let go
+        /// where he stands, and the caller throws him. No new crew for this one.
+        /// </summary>
+        internal static List<Agent> ThrowOff(Agent elephant)
         {
+            List<Agent> men = new List<Agent>();
+            ElephantCrewBehavior c = Current;
+            Howdah h;
+            if (c == null || !c._howdahs.TryGetValue(elephant, out h))
+            {
+                return men;
+            }
+            foreach (Aboard b in h.Crew)
+            {
+                if (b.Agent != null && b.Agent.IsActive())
+                {
+                    men.Add(b.Agent);
+                }
+            }
+            c._howdahs.Remove(elephant);
+            c._noCrew.Add(elephant);
+            c.Release(h, "thrown off the crashing elephant", false);
+            return men;
+        }
+
+        private void Release(Howdah h, string why, bool stepOff)
+        {
+            Dictionary<Agent, AgentFlag> flags = new Dictionary<Agent, AgentFlag>();
+            foreach (Aboard b in h.Crew)
+            {
+                if (b.Agent != null)
+                {
+                    flags[b.Agent] = b.Flags;
+                }
+            }
             // EVERYONE ever aboard is detached, CORPSES INCLUDED, before anything is destroyed
             // (2026-10-14). This loop used to walk h.Crew and skip agents that were not active,
             // which missed the dead twice over: a man killed aboard is dropped from h.Crew the
@@ -1093,7 +1531,7 @@ namespace WarElephants
             // handle that SetForceAttachedEntity put on the anchor, and the anchor was then
             // destroyed under it.
             int detached = 0;
-            foreach (Agent a in h.EverAboard)
+            foreach (Agent a in h.EverAboard.ToArray())
             {
                 _crew.Remove(a);
                 if (Unpin(a, "released: " + why))
@@ -1102,6 +1540,19 @@ namespace WarElephants
                 }
             }
             h.Crew.Clear();
+            int side = -1;
+            foreach (KeyValuePair<Agent, AgentFlag> kv in flags)
+            {
+                try
+                {
+                    SetFree(h, kv.Key, kv.Value, stepOff, side);
+                }
+                catch (Exception ex)
+                {
+                    Log.Write("crew: setting " + kv.Key.Name + " free failed: " + ex.GetType().Name + ": " + ex.Message);
+                }
+                side = 1;
+            }
             // THE ENTITIES ARE DESTROYED AGAIN, as they were before 2026-10-13, now that nothing
             // is left attached to them by the loop above.
             //
@@ -1144,6 +1595,72 @@ namespace WarElephants
             }
             Log.Write("crew released: " + why + " (" + h.EverAboard.Count + " ever aboard, "
                       + detached + " detached before the entities were removed)");
+        }
+
+        /// <summary>From here on he is a soldier like any other, or gone with his elephant.</summary>
+        private void SetFree(Howdah h, Agent a, AgentFlag flags, bool stepOff, int side)
+        {
+            if (!a.IsActive())
+            {
+                return;
+            }
+            if (h.ElephantGone)
+            {
+                if (!a.IsFadingOut())
+                {
+                    a.StartFadingOut();
+                }
+                return;
+            }
+            a.SetAgentFlags(flags);                             // he may flee, and ride, again
+            if (a.IsRunningAway)
+            {
+                SetRunningAway(a, false);                       // from now on the game decides
+            }
+            if (stepOff)
+            {
+                MatrixFrame e = h.Elephant.Frame;
+                Vec3 beside = new Vec3(side * 2.8f, -0.6f, 0.5f);
+                a.TeleportToPosition(e.TransformToParent(ref beside));
+            }
+            a.SetFiringOrder(FiringOrder.RangedWeaponUsageOrderEnum.FireAtWill);
+            a.SetBehaviorValueSet(HumanAIComponent.BehaviorValueSet.Default);
+            Formation to = FormationFor(a);
+            if (to != null)
+            {
+                a.Formation = to;                               // which also gives him its orders
+            }
+            Note(a.Name + " is on foot" + (to != null ? ", joins formation " + (to.Index + 1) : ", no formation to join"));
+        }
+
+        /// <summary>The formation for his kind of troop, or else the nearest one there is, but not the elephants'.</summary>
+        private Formation FormationFor(Agent a)
+        {
+            if (a.Team == null || a.Character == null)
+            {
+                return null;
+            }
+            Formation kind = a.Team.GetFormation(Mission.GetAgentTroopClass(a.Team.Side, a.Character));
+            if (kind != null && kind.CountOfUnits > 0)
+            {
+                return kind;
+            }
+            Formation nearest = null;
+            float best = float.MaxValue;
+            foreach (Formation f in a.Team.FormationsIncludingEmpty)
+            {
+                if (f.CountOfUnits == 0 || f.Index == (int)ElephantFormationBehavior.ElephantClass)
+                {
+                    continue;
+                }
+                float d = f.CurrentPosition.DistanceSquared(a.Position.AsVec2);
+                if (d < best)
+                {
+                    best = d;
+                    nearest = f;
+                }
+            }
+            return nearest;
         }
 
         /// <summary>
@@ -1240,7 +1757,7 @@ namespace WarElephants
 
         /// <summary>
         /// The floor's position and heading, stood upright. People stand up
-        /// straight whatever the elephant's back does.
+        /// straight whatever the elephant's back does; when the tower leans far, at its low side.
         /// </summary>
         private static MatrixFrame Upright(MatrixFrame floor)
         {
@@ -1257,6 +1774,15 @@ namespace WarElephants
             m.rotation.u = up;
             m.rotation.s = Vec3.CrossProduct(f, up);
             m.origin = floor.origin;
+            Vec3 axis = floor.rotation.u;
+            axis.Normalize();
+            float lean = (float)(Math.Acos(Math.Max(-1f, Math.Min(1f, axis.z))) * 180.0 / Math.PI);
+            if (lean > LeanStart)
+            {
+                Vec3 down = axis * axis.z - up;                 // straight down, along the floor
+                down.Normalize();
+                m.origin += down * (LowSide * Math.Min(1f, (lean - LeanStart) / (LeanFull - LeanStart)));
+            }
             return m;
         }
     }
@@ -1286,7 +1812,7 @@ namespace WarElephants
             AgentOriginUtilities.GetDefaultTroopTraits(troop, out _thrown, out _spear, out _shield, out _heavy);
         }
 
-        // not under the player's command: they belong to no formation and take no orders
+        // not the player's to command: aboard they are in no formation, and only copy its hold fire order
         bool IAgentOriginBase.IsUnderPlayersCommand { get { return false; } }
         bool IAgentOriginBase.IsInSameArmyAsPlayer { get { return _rider != null && _rider.IsInSameArmyAsPlayer; } }
         uint IAgentOriginBase.FactionColor { get { return _rider != null ? _rider.FactionColor : 0u; } }

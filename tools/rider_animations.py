@@ -39,7 +39,9 @@ CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rider_binding
 # and they look nothing like each other, so a test is unambiguous.
 MARKERS = {'still': 'anim_sit_idle_throne_1', 'moving': 'cheer_1'}
 
-MOVING_GROUPS = {'walk', 'walk_back', 'trot', 'canter', 'gallop', 'turn',
+MOVING_GROUPS = {'walk', 'walk_back', 'trot', 'canter', 'gallop', 'turn', 'turn_left',
+                 'turn_right', 'walk_left', 'walk_right', 'run_look',
+                 'run_left', 'run_right',
                  'look', 'jump', 'attack', 'impact', 'stop', 'adder'}
 
 
@@ -72,11 +74,23 @@ def preset_vanilla(groups, van_rows, _rider):
 OURS_BY_SLOT = {
     'stand': 'idle', 'idle': 'idle',
     'walk': 'walk', 'walk_back': 'walk', 'turn': 'walk', 'look': 'walk',
-    'trot': 'walk', 'adder': 'walk',
-    'canter': 'run', 'gallop': 'run', 'jump': 'run',
-    'stop': 'run', 'attack': 'run', 'impact': 'run',
-    # the rider stays seated while the elephant kneels under him
-    'kneel': 'idle',
+    'adder': 'walk', 'jump': 'walk', 'stop': 'walk',    # the elephant plays its walk clip
+    'trot': 'run', 'canter': 'run', 'gallop': 'run', 'run_look': 'run',
+    # the neck he holds swings away in a turn: each has its own clip, frame for frame with
+    # the elephant's (2026-12-25)
+    'run_left': 'run_turn_left', 'run_right': 'run_turn_right',
+    # the saddle hardly drops in the attack and hit clips: the idle clip sinks him 0-6 cm in
+    # them, the walk clip 22-29 (measured in Blender 2026-12-25)
+    'attack': 'idle', 'impact': 'idle',
+    # 2026-12-25: made from the elephant's own clips, frame for frame
+    'turn_left': 'turn_left', 'turn_right': 'turn_right',
+    'walk_left': 'walk_turn_left', 'walk_right': 'walk_turn_right',
+    'kneel_down': 'kneel_down', 'lying': 'lying', 'kneel_up': 'kneel_up',
+    'alert': 'idle_alert', 'ram': 'head_ram', 'throw': 'trunk_throw',
+    'ram_walk': 'head_ram_walk', 'ram_run': 'head_ram_run',
+    'throw_walk': 'trunk_throw_walk', 'throw_run': 'trunk_throw_run',
+    'victim_held': 'victim_held', 'victim_held_walk': 'victim_held_walk',
+    'victim_held_run': 'victim_held_run', 'victim_fly': 'victim_fly',
     # 'fall' deliberately absent: see below
 }
 
@@ -90,13 +104,22 @@ def preset_ours(groups, van_rows, rider):
     A slot whose clip is not imported yet falls back to vanilla rather than
     naming a missing resource, because naming one crashes the campaign map.
     """
-    have = {k: 'rider_elephant_' + k for k in ('idle', 'walk', 'run')
+    have = {k: 'rider_elephant_' + k for k in sorted(set(OURS_BY_SLOT.values()))
             if 'rider_elephant_' + k in rider}
     fallback = preset_vanilla(groups, van_rows, rider)
     out = {}
     for g in groups:
         want = OURS_BY_SLOT.get(g)
         clip = have.get(want)
+        if clip is None and want in ('run_turn_left', 'run_turn_right', 'head_ram_run',
+                                     'trunk_throw_run'):
+            clip = have.get('run')
+        if clip is None and want in ('turn_left', 'turn_right', 'walk_turn_left', 'walk_turn_right',
+                                     'head_ram_walk', 'trunk_throw_walk'):
+            clip = have.get('walk')
+        if clip is None and want in ('kneel_down', 'lying', 'kneel_up', 'idle_alert', 'head_ram',
+                                     'trunk_throw'):
+            clip = have.get('idle')
         if clip is None and want == 'run':
             clip = have.get('walk')          # run not imported yet
         out[g] = clip or fallback[g]

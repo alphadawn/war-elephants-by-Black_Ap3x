@@ -65,6 +65,15 @@
 	  If bovine crashes or misbehaves, go back to "camel", which is known to work.
 	  See ELEPHANT_HANDOFF.md, "Footsteps".
 	-->
+	<!--
+	  NO ragdoll_bone_to_check_for_corpses_N HERE, on purpose. 2026-12-25.
+	  When the engine stores a corpse it checks these bones, and drops the whole
+	  body if one of them is more than 0.75 m from the ground. This animal's
+	  spine lies 1.1 m up, so its corpse vanished. With none listed the check is
+	  skipped. (Read from the engine's code.) Side effect: these bones also start
+	  the loose corpse physics when they touch scenery, so a dead elephant now
+	  keeps the last pose of its death animation.
+	-->
 	<Monster
 		id="war_elephant"
 		action_set="as_elephant"
@@ -99,18 +108,6 @@
 
 		terrain_decal_bone_0="RigLBLegFoot_094"
 		terrain_decal_bone_1="RigRFLegFoot_093"
-
-		ragdoll_bone_to_check_for_corpses_0="RigPelvis_03"
-		ragdoll_bone_to_check_for_corpses_1="RigSpine2_023"
-		ragdoll_bone_to_check_for_corpses_2="RigSpine3_024"
-		ragdoll_bone_to_check_for_corpses_3="RigNeck1_037"
-		ragdoll_bone_to_check_for_corpses_4="RigHead_039"
-		ragdoll_bone_to_check_for_corpses_5="RigLFLeg1_00"
-		ragdoll_bone_to_check_for_corpses_6="RigLFLeg2_01"
-		ragdoll_bone_to_check_for_corpses_7="RigRFLeg1_089"
-		ragdoll_bone_to_check_for_corpses_8="RigRFLeg2_090"
-		ragdoll_bone_to_check_for_corpses_9="RigLBLeg1_04"
-		ragdoll_bone_to_check_for_corpses_10="RigRBLeg1_013"
 
 		ragdoll_fall_sound_bone_0="RigPelvis_03"
 		ragdoll_fall_sound_bone_1="RigSpine2_023"

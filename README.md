@@ -51,10 +51,13 @@ Elephant sounds replace the horse's: trumpet, hit, death and looping footsteps.
 | `war_elephant_howdah_javelins` | 2 javelineers |
 | `war_elephant_howdah_archers` | 2 archers |
 | `war_elephant_howdah_mixed` | an archer and a javelineer |
-| `war_elephant_howdah_pike` | a pikeman and a javelineer |
+| `war_elephant_howdah_pike` | a javelineer (in front) and an archer; the pikeman is gone, the id stays for savegames |
 
 The crew are spawned in battle by the DLL, stand on an invisible floor that rides with the elephant,
-and shoot or throw from it. Which troops ride in which howdah is data, not code:
+and shoot or throw from it. They obey the hold fire order of the elephant's formation, the tower's wood
+stops arrows that come in below its rim, and a man low on ammunition finds a little more now and then.
+They flee when their side does, get off if an enemy takes the elephant, and join your troops on foot if
+it dies. Which troops ride in which howdah is data, not code:
 `ModuleData/howdah_crews.xml`, read at every battle.
 
 **Armour.** `war_elephant_lamellar_armour`, a horned lamellar barding: an elephant wearing it does
@@ -82,8 +85,9 @@ numbers are in `ModuleData/elephant_campaign.xml`:
 
 **In battle** (all in `src/WarElephants`):
 
-- **Attacks.** Space while standing is a trunk swipe; Space while moving is a running tusk attack. AI
-  riders attack on their own. Blows knock people down and throw riders from their horses.
+- **Attacks.** Two, both standing, walking or running. **Space** is the head ram: it throws back everyone
+  in front, knocks riders off their horses and damages gates. **Q** (rebindable) grabs an enemy on foot
+  with the trunk and throws them, further when the elephant is running. AI riders use both.
 - **Charge.** Above 3 m/s the elephant crushes whoever is in front of it. Damage follows the game's own
   charge formula, capped, and falls as the charge spends its momentum on each victim.
 - **Pikes and panic.** Pike stabs during a charge do double damage; 3 in 10 s break the charge and 4
@@ -92,8 +96,16 @@ numbers are in `ModuleData/elephant_campaign.xml`:
   with the dismount key.
 - **Its own formation.** Elephant riders go to formation 8, with their own order-card icon, marker icon
   and a "War elephants!" shout (recorded voice lines).
-- **Kneel.** A rebindable key (Options → Keys → Action → "Kneel / stand elephant", default **Y**)
+- **Kneel.** A rebindable key (Options → Keys → Action → "Kneel / stand elephant", default **comma**)
   kneels or raises the elephant you ride or stand next to.
+- **Getting on and off.** Only while the elephant kneels (the player; AI riders are unchanged). The
+  dismount key stops it and makes it kneel; once it is down, press the key again to get off. The mount
+  key makes a standing elephant kneel first. Ride forward and it stands up again. There is no
+  jumping off in a panic.
+- **Stabbing your own elephant.** Hold a rebindable key (Options → Keys → Action → "Stab your own
+  elephant (hold)", default **period**) while you ride: you drive a dagger into its skull, again and
+  again until you let go. Each stab costs a third of its full health, and a calm elephant panics. The
+  stab that kills it brings it crashing down and throws you and the howdah crew off. Player only.
 - **Sieges.** Elephants keep their mount in siege battles; every other cavalryman still dismounts.
   Not yet tried in a real siege: whether siege maps let an elephant past the open ground is unknown.
 
@@ -209,12 +221,14 @@ against (imported with Source 1 = 1). `ELEPHANT_HANDOFF.md`, "Problem 1", has th
 | `ElephantCrewBehavior.cs` | spawns and holds the howdah crews (floor, walls, navmesh deck) |
 | `ElephantFormationBehavior.cs` | riders to formation 8; the "War elephants!" shout |
 | `ElephantFormationUi.cs` | the formation's order-card, marker and setup-screen icons |
-| `ElephantKneelBehavior.cs` + `ElephantHotKeys.cs` | the rebindable kneel key |
+| `ElephantKneelBehavior.cs` + `ElephantHotKeys.cs` | the kneel: the rebindable key, and getting on and off |
+| `ElephantCombatBehavior.Stab.cs` + `ElephantCrashPath.cs` | the rider stabs his own elephant; the crash and the men it throws |
+| `ElephantMountPatch.cs` | Harmony: catches the player's mount and dismount and asks the kneel first |
 | `ElephantEconomy.cs` | the War Elephant item category; the town market |
 | `ElephantCampaignPatch.cs` | campaign speed, food, wage and upgrade costs |
 | `ElephantSelfDamagePatch.cs` | the elephant takes no damage from its own blows; feeds the pike counter |
 | `ElephantSiegeMountPatch.cs` | elephants keep their mount in sieges |
-| `ElephantCrewDeathPatch.cs` | detaches a crewman from the howdah before the engine kills him |
+| `ElephantCrewDeathPatch.cs` | detaches a crewman from the howdah before the engine kills him; the cover its wood gives |
 
 **Harmony patches are applied in `OnBeforeInitialModuleScreenSetAsRoot`, never in `OnSubModuleLoad`.**
 Patching compiles the target method, and that can run game classes' static setup before the game has
@@ -352,7 +366,7 @@ before running it.
   gait blending by speed, or a steady offset (`SEAT_LIFT` in `tools/rider/4_export_anim_clips.py`).
   `tools/probes/RiderSeatProbe.cs` measures it in game: put it back in `src/WarElephants`, add it in
   `SubModule.OnMissionBehaviorInitialize`, rebuild and do one ride.
-- **The kneel key** (rebindable, default Y) has not yet been tested in game.
+- **The head ram and trunk throw while moving** (Space and Q) have not yet been tested in game.
 - `tools/armor/1_build_fitted_harness.py` loads `armoured-elephant/textures/ArmoredElephantTex.jpg`,
   which is not part of the project. The finished armour is in `elephant_armour/for_kit/`, so this only
   matters if you rebuild the armour from scratch.

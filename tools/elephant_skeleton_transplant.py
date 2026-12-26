@@ -16,6 +16,7 @@ Only the two creature-specific pieces are overridden here:
        a. writes cls['type'] instead of a hardcoded ''
        b. the axial-child rule picks the spine chain instead of matching '_m'
        c. supports 'disabled' bodies (mass/radius = -1), as native does
+       d. writes no ragdoll joint to a disabled body, as native does (2026-12-12)
 
 Values are modelled on native `sheep_skeleton`, the closest readable native
 quadruped that renders correctly in world:
@@ -154,9 +155,34 @@ def _axial_child(bones, kids):
     return best if best is not None else kids[0]
 
 
+FINISHED = os.path.join(HERE, 'elephant_corpse_physics.bin')
+
+
+def finished_userdata(names):
+    if not os.path.exists(FINISHED):
+        return None
+    d = open(FINISHED, 'rb').read()
+    r = T.Reader(d)
+    r.f32(); r.vec4(); r.vec4(); r.sized_string(); r.sized_string(); r.guid()
+    got = []
+    for _ in range(r.i32()):
+        got.append(r.sized_string()); r.b(); r.sized_string(); r.sized_string()
+        r.f32(); r.vec4(); r.vec4(); r.f32(); r.vec4(); r.vec4(); r.f32(); r.f32()
+    return d if got == list(names) else None
+
+
 def build_userdata(parsed_def, original_userdata, usage='horse'):
     """Copied from haterade22's build_userdata; changes marked CHANGED."""
     bones = parsed_def['bones']
+    # CHANGED (e), 2026-12-25: the finished data, as long as the skeleton still has the same bones.
+    # The rules below put two 120 kg corpse bodies on the ground bones (_rootJoint, RigRoot_02), metres
+    # under a lying elephant, and the corpse was dragged through the ground. The file is made by
+    # for_review/corpse_2026-12-25/scripts/corpse_build.py; see ELEPHANT_HANDOFF.md, "The corpse that vanished".
+    done = finished_userdata([b['name'] for b in bones])
+    if done:
+        print('  using ' + os.path.basename(FINISHED))
+        return done
+    print('  WARNING: the bones changed, so the finished corpse physics does not fit: corpses will vanish')
     w = T.Writer()
     if original_userdata:
         w.f32(original_userdata['bb_padding'])
@@ -224,7 +250,17 @@ def build_userdata(parsed_def, original_userdata, usage='horse'):
 
     w.i32(unknown_int)
 
-    pairs = [(i, b) for i, b in enumerate(bones) if b['parent_idx'] >= 0]
+    # CHANGED (d), 2026-12-12: no ragdoll joint touches a disabled body. Native never does
+    # this on a creature where blows land: sheep_mouth and the horse's four hooves are
+    # disabled AND jointless (of 716 native skeletons only camel_skeleton, at the tips of
+    # its feet, and holster_skeleton have one). Ours joined both disabled eyes to the
+    # head, the most-hit part of a charging elephant, and testers crashed inside native
+    # Agent.Die reading through a missing object, on elephants killed from the front.
+    def _disabled(name):
+        return bool(classify_bone(name).get('disabled'))
+
+    pairs = [(i, b) for i, b in enumerate(bones) if b['parent_idx'] >= 0
+             and not _disabled(b['name']) and not _disabled(bones[b['parent_idx']]['name'])]
     w.i32(len(pairs))
     for i, b in pairs:
         parent_name = bones[b['parent_idx']]['name']
@@ -276,9 +312,13 @@ def check(tpac_path):
         print(f'CHECK: could not read skeleton ({e})')
         return 3
     live = sum(1 for b in u['bodies'] if b['body_type'] not in ('', 'none'))
-    ok = (u['usage'] == 'horse' and live > 0 and len(u['constraints']) > 0)
-    print('CHECK: usage=%r  bodies_with_type=%d/%d  constraints=%d  ->  %s'
-          % (u['usage'], live, len(u['bodies']), len(u['constraints']),
+    # a skeleton written before CHANGED (d) still joins the disabled eyes: re-apply it
+    disabled = {b['bone_name'] for b in u['bodies'] if b['mass'] < 0}
+    bad_joints = [c['name'] for c in u['constraints']
+                  if c['bone1'] in disabled or c['bone2'] in disabled]
+    ok = (u['usage'] == 'horse' and live > 0 and len(u['constraints']) > 0 and not bad_joints)
+    print('CHECK: usage=%r  bodies_with_type=%d/%d  constraints=%d  joints_on_disabled=%d  ->  %s'
+          % (u['usage'], live, len(u['bodies']), len(u['constraints']), len(bad_joints),
              'OK' if ok else 'NEEDS TRANSPLANT'))
     return 0 if ok else 2
 

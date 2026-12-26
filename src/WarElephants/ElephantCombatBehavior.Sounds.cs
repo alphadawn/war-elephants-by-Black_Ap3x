@@ -10,7 +10,7 @@ namespace WarElephants
     /// The elephant's voice (2026-09-13): the user's three recordings, declared in
     /// ModuleData/module_sounds.xml (mono copies in ModuleSounds, registered in project.mbproj).
     ///
-    ///   war_elephant_attack   the trumpet: every swipe, thrust and running attack (the
+    ///   war_elephant_attack   the trumpet: every ram and throw (the
     ///                         player's, the AI's, or the game's own rear), every charge it
     ///                         starts, and a panic (always)
     ///   war_elephant_hit      a hit it flinches from: 35 damage or more, not while attacking

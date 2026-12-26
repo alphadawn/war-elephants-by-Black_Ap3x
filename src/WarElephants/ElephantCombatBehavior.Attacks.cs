@@ -12,23 +12,20 @@ namespace WarElephants
     /// user on 2026-09-13; see "Attacks on the move, AI attacks and shrug-off" in
     /// ELEPHANT_HANDOFF.md.
     ///
-    /// SPACE WHILE MOVING. MissionMainAgentController turns Space into Rear when a mounted
-    /// player is barely moving (MovementVelocity under 0.3 m/s) and into Jump otherwise. Rear
-    /// already plays the trunk swipe. A Jump is caught here instead: OnMissionTick runs after
-    /// the controller's OnPreMissionTick and before the agents tick, so the Jump flag is
-    /// cleared before the engine sees it (no hop), and the running tusk attack
-    /// (act_elephant_attack_running) plays on the elephant.
+    /// SPACE IS THE HEAD RAM, standing or moving (user, 2026-12-25; it used to be a swipe standing and
+    /// a tusk attack running). The game turns Space into its own Rear on a standing mount; the action
+    /// set gives the rear the ram's clip, and TickMove treats it as the ram.
     ///
-    /// AI RIDERS attack on their own when an enemy (on foot, mounted, or the mount of one) is
-    /// within reach in front of the head: a standing or slow elephant swipes, a moving one does
-    /// the running attack, then it waits 3-5 s. The blow still lands on anyone in the arc,
-    /// friend or foe, as every elephant blow does. The running attack does RunAttackDamage.
+    /// AI RIDERS attack on their own when an enemy (on foot, mounted, or the mount of one) is within
+    /// reach in front of the head, now or by the time the ram lands: mostly a ram, sometimes a grab
+    /// and throw, then they wait 4-6 s. The blow still lands on anyone in the arc, friend or foe, as
+    /// every elephant blow does.
     ///
     /// SHRUG-OFF. Hits under ShrugOffBelowDamage, and every hit taken while the elephant is
     /// attacking, get BlowFlags.ShrugOff: the game's own no-flinch flag, which it sets itself
     /// for hits under a victim's stagger threshold (MissionCombatMechanicsHelper.
     /// DecideAgentShrugOffBlow). They still do their damage. MakesRear is dropped from every
-    /// hit: this elephant's rear is the swipe clip, so an arrow used to make it swipe at
+    /// hit: this elephant's rear is an attack clip, so an arrow used to make it strike at
     /// nobody (RBM puts MakesRear on missile hits on mounts).
     /// </summary>
     public partial class ElephantCombatBehavior
@@ -36,33 +33,12 @@ namespace WarElephants
         /// <summary>Hits doing less damage than this do not make the elephant flinch.</summary>
         public const int ShrugOffBelowDamage = 35;
 
-        /// <summary>
-        /// The running attack's damage, above the swipe's and thrust's AttackDamage: it is the
-        /// charge's weight behind the tusks (user, 2026-09-13).
-        /// </summary>
-        public const int RunAttackDamage = 80;
-
-        /// <summary>
-        /// How much further than the swipe's reach an enemy may be and still trigger an AI
-        /// attack: the swing lands about 0.7 s after it starts, and the elephant closes in.
-        /// </summary>
+        /// <summary>How much further than the ram's reach an enemy may be and still trigger an AI attack.</summary>
         private const float AiTriggerMargin = 1.0f;
 
-        /// <summary>
-        /// The running attack's hit window, as fractions of the clip. The clip keeps the tusk
-        /// sweep's head and neck timing, so the thrust window carries over.
-        /// </summary>
-        private const float RunAttackWindowStart = ThrustWindowStart;
-        private const float RunAttackWindowEnd = ThrustWindowEnd;
-
-        private const float AiAttackCooldown = 3f;
+        private const float AiAttackCooldown = 4f;
         private const float AiAttackCooldownJitter = 2f;
         private const float AiAttackCheckInterval = 0.25f;
-
-        /// <summary>Below this forward speed an AI elephant swipes; above it, the running attack.</summary>
-        private const float AiRunningAttackSpeed = 1.5f;
-
-        private ActionIndexCache _attackRun;
 
         // by elephant Agent.Index: mission time the AI may next try to attack
         private readonly Dictionary<int, float> _nextAiAttack = new Dictionary<int, float>();
@@ -71,31 +47,16 @@ namespace WarElephants
 
         private bool IsAttackAction(int index)
         {
-            return _resolved && index >= 0
-                   && (index == _swipeHorse.Index || index == _swipeElephant.Index
-                       || index == _thrustHorse.Index || index == _thrustElephant.Index
-                       || index == _attackRun.Index);
+            return IsRam(index) || IsThrow(index);
         }
 
         /// <summary>Is the elephant in one of its attacks right now?</summary>
         internal static bool IsAttacking(Agent elephant)
         {
             ElephantCombatBehavior c = Current;
-            return c != null && elephant != null && c.IsAttackAction(elephant.GetCurrentAction(0).Index);
+            return c != null && elephant != null
+                   && (c.InMove(elephant) || c.IsAttackAction(elephant.GetCurrentAction(0).Index));
         }
-
-        /// <summary>
-        /// The priority an attack plays at. The first test (2026-09-13 16:35) played the running
-        /// attack four times with none, and not one hit ever fell in its window: the gait is on
-        /// the same channel and the movement system took it straight back. Rear's (0x4A) fixed
-        /// that, but in the third test 2 of 41 running attacks were cut short by
-        /// act_elephant_strike_*_while_moving: a hit reaction is 0x50. So 0x51 (the value the
-        /// enum calls amf_priority_fall_from_horse): above any hit reaction, below death (0x5F).
-        /// </summary>
-        private const AnimFlags AttackPriority = AnimFlags.amf_priority_fall_from_horse;
-
-        /// <summary>Above this forward speed Space is the running attack; below it, the swipe.</summary>
-        private const float PlayerRunningAttackSpeed = 1.0f;
 
         // by elephant Agent.Index: the attack just started and when, for CheckAttackHeld
         private readonly Dictionary<int, KeyValuePair<int, float>> _attackChecks =
@@ -111,9 +72,11 @@ namespace WarElephants
                 }
                 return;
             }
-            // ignorePriority, as the kneel key does, and a priority of its own so the gait
-            // cannot take the channel back on the next tick
-            bool accepted = elephant.SetActionChannel(0, ref action, true, AttackPriority);
+            // ignorePriority only, as the kneel key does. This used to pass
+            // AnimFlags.amf_priority_fall_from_horse (0x51) as well, so that the gait and hit
+            // reactions could not take the channel back; removed because it was reported to
+            // cause a crash with RBM. If attacks get cut short, look for REPLACED in the log.
+            bool accepted = elephant.SetActionChannel(0, ref action, true);
             _attackChecks[elephant.Index] = new KeyValuePair<int, float>(action.Index, Mission.CurrentTime);
             if (_attackLogs++ < 150)
             {
@@ -187,12 +150,10 @@ namespace WarElephants
         }
 
         /// <summary>
-        /// Space while riding: the running attack when moving, never a hop.
+        /// Space while riding: the head ram at any speed, never a hop.
         /// MissionMainAgentController sends Space as Rear when the RIDER's own MovementVelocity is
         /// under 0.3 m/s and as Jump otherwise, and a rider hardly moves relative to his mount, so
-        /// the elephant's own speed decides here. The key is read directly (JumpKeyPressed); the
-        /// flags are still cleared if they are there. Standing, Space is left to the game: its
-        /// rear is the swipe.
+        /// the key is read directly (JumpKeyPressed); the flags are still cleared if they are there.
         /// </summary>
         private void TickPlayerAttack(Agent elephant)
         {
@@ -210,29 +171,23 @@ namespace WarElephants
                 return;
             }
             float speed = ForwardSpeed(elephant);
-            bool moving = speed >= PlayerRunningAttackSpeed;
+            bool busy = InMove(elephant) || IsAttackAction(elephant.GetCurrentAction(0).Index)
+                        || IsPanicking(elephant) || ElephantKneelBehavior.IsKneeling(elephant);
             if (_spaceLogs < 20)
             {
                 _spaceLogs++;
                 Log.Write("space: " + elephant.Name + " at " + speed.ToString("0.0") + " m/s, key "
                           + key + ", flags " + flags
-                          + (moving ? " -> running attack" : " -> left to the game (its rear is the swipe)"));
-            }
-            if (!moving && (flags & Agent.EventControlFlag.Jump) == 0)
-            {
-                return;                                 // standing: the game's own rear, the swipe
+                          + (busy ? " -> ignored: attacking, panicking or kneeling" : " -> head ram"));
             }
             if ((flags & space) != 0)
             {
                 rider.EventControlFlags = flags & ~space;   // no hop, no rear
             }
-            if (IsAttackAction(elephant.GetCurrentAction(0).Index) || IsPanicking(elephant))
+            if (!busy)
             {
-                return;
+                StartMove(elephant, true, "the player, head ram");
             }
-            ActionIndexCache swipe = _swipeElephant.Index >= 0 ? _swipeElephant : _swipeHorse;
-            PlayAttack(elephant, moving ? _attackRun : swipe,
-                       moving ? "the player, running attack" : "the player, swipe");
         }
 
         /// <summary>An AI rider attacks when an enemy on foot is within reach.</summary>
@@ -250,7 +205,7 @@ namespace WarElephants
                 return;
             }
             _nextAiAttack[elephant.Index] = now + AiAttackCheckInterval;
-            if (IsAttackAction(elephant.GetCurrentAction(0).Index))
+            if (InMove(elephant) || IsAttackAction(elephant.GetCurrentAction(0).Index))
             {
                 return;
             }
@@ -259,20 +214,23 @@ namespace WarElephants
             {
                 return;
             }
-            bool running = ForwardSpeed(elephant) >= AiRunningAttackSpeed;
-            ActionIndexCache swipe = _swipeElephant.Index >= 0 ? _swipeElephant : _swipeHorse;
-            PlayAttack(elephant, running ? _attackRun : swipe,
-                       "AI " + rider.Name + ", " + (running ? "running attack" : "swipe")
-                       + " at " + target.Name);
+            if (WantsThrow(elephant, rider, now))
+            {
+                StartMove(elephant, false, "AI " + rider.Name + ", trunk throw");
+            }
+            else
+            {
+                StartMove(elephant, true, "AI " + rider.Name + ", head ram at " + target.Name);
+            }
             _nextAiAttack[elephant.Index] = now + AiAttackCooldown
                                             + MBRandom.RandomFloat * AiAttackCooldownJitter;
         }
 
         /// <summary>
-        /// An enemy within the attack's reach (plus AiTriggerMargin), in front of the head, or
-        /// null: on foot, on a horse, or the horse under one. The first version wanted an enemy
-        /// on foot within the bare reach, and in the third test AI riders attacked only 21 times
-        /// in seven minutes.
+        /// An enemy within the attack's reach (plus AiTriggerMargin), in front of the head as it is
+        /// now or as it will be when the ram lands, or null: on foot, on a horse, or the horse under
+        /// one. The first version wanted an enemy on foot within the bare reach, and in the third
+        /// test AI riders attacked only 21 times in seven minutes.
         /// </summary>
         private Agent EnemyInReach(Agent elephant, Agent rider)
         {
@@ -284,15 +242,19 @@ namespace WarElephants
             }
             forward = forward.Normalized();
             float reach = AttackRadius + VictimBodyRadius + AiTriggerMargin;
-            CollectNearby(head.AsVec2, reach);
+            Vec2 origin = head.AsVec2;
+            Vec2 lead = forward * (Math.Max(0f, ForwardSpeed(elephant)) * RamLandsAfter);
+            CollectNearby(origin + lead * 0.5f, reach + lead.Length * 0.5f);
             foreach (Agent a in _nearby)
             {
                 if (!IsVictim(elephant, a) || !IsEnemyOfRider(a, rider))
                 {
                     continue;
                 }
-                Vec2 off = a.Position.AsVec2 - head.AsVec2;
-                if (off.Length <= reach && off.DotProduct(forward) >= 0f)
+                Vec2 off = a.Position.AsVec2 - origin;
+                Vec2 later = off - lead;
+                if ((off.Length <= reach && off.DotProduct(forward) >= 0f)
+                    || (later.Length <= reach && later.DotProduct(forward) >= 0f))
                 {
                     return a;
                 }

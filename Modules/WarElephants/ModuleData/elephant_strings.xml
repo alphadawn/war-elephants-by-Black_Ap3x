@@ -8,8 +8,9 @@
   "requires a War Elephant". Vanilla's own are in Native's module_strings.xml
   (str_item_category.war_horse is "War Mount").
 
-  str_key_name / str_key_description label the kneel key in Options > Keys (2026-11-30,
-  ElephantHotKeys.cs). The game looks them up as {category}_{key id}, and the id is 6801.
+  str_key_name / str_key_description label the mod's keys in Options > Keys (2026-11-30,
+  ElephantHotKeys.cs). The game looks them up as {category}_{key id}: 6801 is the kneel, 6803 the
+  trunk throw (2026-12-25). The head ram is on the game's own jump key.
 -->
 <strings>
 	<string
@@ -20,5 +21,17 @@
 		text="{=we_key_01}Kneel / stand elephant" />
 	<string
 		id="str_key_description.WarElephantsHotKeyCategory_6801"
-		text="{=we_key_02}Makes your war elephant kneel, or stand up again. Works on the elephant you ride, or a riderless one beside you, while it stands still." />
+		text="{=we_key_02}Makes your war elephant kneel, or stand up again. Works on the elephant you ride, or a riderless one beside you, while it stands still. Getting on and off makes it kneel by itself." />
+	<string
+		id="str_key_name.WarElephantsHotKeyCategory_6803"
+		text="{=we_key_05}Elephant grab and throw" />
+	<string
+		id="str_key_description.WarElephantsHotKeyCategory_6803"
+		text="{=we_key_06}Your war elephant grabs an enemy on foot with its trunk and throws them, standing or moving. (The jump key is its head ram.)" />
+	<string
+		id="str_key_name.WarElephantsHotKeyCategory_6804"
+		text="{=we_key_07}Stab your own elephant (hold)" />
+	<string
+		id="str_key_description.WarElephantsHotKeyCategory_6804"
+		text="{=we_key_08}Hold it and you drive a dagger into the skull of the elephant you ride, again and again. Each stab costs a third of its health. A calm elephant panics. The stab that kills it brings it crashing down." />
 </strings>

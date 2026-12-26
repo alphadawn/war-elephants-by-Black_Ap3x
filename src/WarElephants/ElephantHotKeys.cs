@@ -5,12 +5,19 @@ using TaleWorlds.MountAndBlade;
 namespace WarElephants
 {
     /// <summary>
-    /// The mod's own key, so the kneel can be rebound in Options > Keys (2026-11-30). It is listed
-    /// in the Action group with the game's own keys, as "Kneel / stand elephant".
+    /// The mod's own keys, so they can be rebound in Options > Keys: the kneel (2026-11-30) and the
+    /// trunk's grab and throw (2026-12-25). They are listed in the Action group with the game's own.
+    /// The head ram is on the game's own jump key, Space.
     ///
-    /// It used to be a hard-coded X, which is the game's ToggleWeaponMode: switching a lance to
-    /// couched or a javelin to melee also knelt the elephant. The default is now Y, unbound in
-    /// vanilla and in RTS Camera, Cinematic Camera and RBM.
+    /// For a few hours the ram had a key of its own (6802, Q) and the throw was on H. The throw's
+    /// StringId was changed with its key, because a binding saved under the old one would win.
+    ///
+    /// The kneel used to be a hard-coded X, which is the game's ToggleWeaponMode: switching a lance to
+    /// couched or a javelin to melee also knelt the elephant. Then it was Y,
+    /// until 2026-12-25: keys are POSITIONS on a US keyboard, so on a German one the key marked Y is the
+    /// game's Z, crouch, which dismounts a rider. Defaults must therefore not be Y or Z (Q is A on
+    /// French boards: rebind it there), nor a letter that opens a campaign screen: those work in
+    /// campaign battles too, and B C I J K L N P U V are all taken.
     ///
     /// How the game handles a mod's key, read from the game's own code (v1.5.7):
     ///   * HotKeyManager.RegisterContext adds the category and loads the player's saved binding.
@@ -34,13 +41,22 @@ namespace WarElephants
 
         /// <summary>Far above the game's ids; see the class comment. Never change it: the label uses it.</summary>
         public const int KneelKeyId = 6801;
+        public const int ThrowKeyId = 6803;
+        public const int StabKeyId = 6804;
 
-        public const InputKey DefaultKneelKey = InputKey.Y;
+        public const InputKey DefaultKneelKey = InputKey.Comma;
+        public const InputKey DefaultThrowKey = InputKey.Q;
+        /// <summary>Beside the kneel key, unused by the game, and the same key on a German keyboard.</summary>
+        public const InputKey DefaultStabKey = InputKey.Period;
 
         public ElephantHotKeys()
-            : base(CategoryId, KneelKeyId + 1, GameKeyContextType.Default)
+            : base(CategoryId, StabKeyId + 1, GameKeyContextType.Default)
         {
             RegisterGameKey(new GameKey(KneelKeyId, "KneelElephant", CategoryId, DefaultKneelKey,
+                                        GameKeyMainCategories.ActionCategory));
+            RegisterGameKey(new GameKey(ThrowKeyId, "ElephantGrabAndThrow", CategoryId, DefaultThrowKey,
+                                        GameKeyMainCategories.ActionCategory));
+            RegisterGameKey(new GameKey(StabKeyId, "StabOwnElephant", CategoryId, DefaultStabKey,
                                         GameKeyMainCategories.ActionCategory));
         }
 
@@ -54,7 +70,8 @@ namespace WarElephants
                     return;
                 }
                 HotKeyManager.RegisterContext(new ElephantHotKeys());
-                Log.Write("hot keys: " + CategoryId + " registered (kneel, default " + DefaultKneelKey + ")");
+                Log.Write("hot keys: " + CategoryId + " registered (defaults: kneel " + DefaultKneelKey
+                          + ", throw " + DefaultThrowKey + ", stab " + DefaultStabKey + ")");
             }
             catch (Exception ex)
             {
@@ -63,27 +80,39 @@ namespace WarElephants
         }
 
         /// <summary>
-        /// The key the player has bound to the kneel: InputKey.Invalid if they unbound it on purpose,
+        /// The key the player has bound: InputKey.Invalid if they unbound it on purpose,
         /// the default only if the category itself is missing.
         /// </summary>
+        private static InputKey Bound(int id, InputKey fallback)
+        {
+            try
+            {
+                GameKeyContext category = Find();
+                GameKey key = category != null ? category.GetGameKey(id) : null;
+                if (key != null)
+                {
+                    return key.KeyboardKey != null ? key.KeyboardKey.InputKey : InputKey.Invalid;
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return fallback;
+        }
+
         internal static InputKey KneelKey
         {
-            get
-            {
-                try
-                {
-                    GameKeyContext category = Find();
-                    GameKey key = category != null ? category.GetGameKey(KneelKeyId) : null;
-                    if (key != null)
-                    {
-                        return key.KeyboardKey != null ? key.KeyboardKey.InputKey : InputKey.Invalid;
-                    }
-                }
-                catch (Exception)
-                {
-                }
-                return DefaultKneelKey;
-            }
+            get { return Bound(KneelKeyId, DefaultKneelKey); }
+        }
+
+        internal static InputKey ThrowKey
+        {
+            get { return Bound(ThrowKeyId, DefaultThrowKey); }
+        }
+
+        internal static InputKey StabKey
+        {
+            get { return Bound(StabKeyId, DefaultStabKey); }
         }
 
         /// <summary>HotKeyManager.GetCategory throws for an unknown id, so look it up by hand.</summary>

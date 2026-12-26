@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -63,7 +64,13 @@ namespace WarElephants
         private static readonly Dictionary<string, int> UpgradeCostAi = new Dictionary<string, int>(StringComparer.Ordinal);
 
         // troops (not heroes, whose equipment changes) -> do they ride an elephant
-        private static readonly Dictionary<CharacterObject, bool> Rides = new Dictionary<CharacterObject, bool>();
+        // CONCURRENT, not a plain Dictionary (2026-12-25): the campaign computes party speeds from
+        // several threads at once (CampaignTickCacheDataStore: TWParallel.For -> MobileParty.
+        // CalculateSpeed -> CalculateFinalSpeed -> SpeedPostfix -> here). Two threads adding to a
+        // Dictionary at once can corrupt it, and a lookup in a corrupted one can loop forever: a
+        // frozen campaign map with nothing in the log.
+        private static readonly ConcurrentDictionary<CharacterObject, bool> Rides =
+            new ConcurrentDictionary<CharacterObject, bool>();
         private static TextObject _speedText, _foodText, _wageText;
         private static int _errors;
 
